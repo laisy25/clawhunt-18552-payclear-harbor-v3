@@ -1,0 +1,6 @@
+services:
+  main:
+    network_mode: none
+    build:
+      context: .
+      network: none

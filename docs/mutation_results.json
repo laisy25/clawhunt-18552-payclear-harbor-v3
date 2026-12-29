@@ -1,0 +1,329 @@
+{
+  "engine_version": "python -m pytest tests/test_hidden.py",
+  "baseline": {
+    "returncode": 0,
+    "duration_s": 194.47,
+    "tail": [
+      "................................                                         [100%]",
+      "32 passed in 189.21s (0:03:09)"
+    ],
+    "stderr_tail": []
+  },
+  "mutants": [
+    {
+      "id": "cutoff-exclusive",
+      "file": "csvio.py",
+      "description": "treat the cutoff as exclusive instead of inclusive",
+      "old": "        if occurred > cutoff:",
+      "new": "        if occurred >= cutoff:",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 119.95,
+      "killed_by": [
+        "tests/test_hidden.py::test_cutoff_boundary"
+      ],
+      "tail": [
+        "..............F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_cutoff_boundary - AssertionError: ERROR: ok...",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 14 passed in 114.88s (0:01:54)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "fee-half-up",
+      "file": "config.py",
+      "description": "round the variable fee half-up instead of half-even",
+      "old": "    if twice > 10_000 or (twice == 10_000 and quotient % 2 == 1):\n        quotient += 1",
+      "new": "    if twice >= 10_000:\n        quotient += 1",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 134.53,
+      "killed_by": [
+        "tests/test_hidden.py::test_fee_rounding_is_half_even"
+      ],
+      "tail": [
+        "..................F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_fee_rounding_is_half_even - assert 33 == 32",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 18 passed in 129.55s (0:02:09)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "closed-window-accepts-new-files",
+      "file": "engine.py",
+      "description": "allow new files into a closed window",
+      "old": "        if ws.get(\"closed\"):\n            raise StateError(f\"window {window} is closed; ingest adjustments in the next window\")",
+      "new": "        if False and ws.get(\"closed\"):\n            raise StateError(f\"window {window} is closed; ingest adjustments in the next window\")",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 93.45,
+      "killed_by": [
+        "tests/test_hidden.py::test_late_correction_after_seal_goes_to_next_window"
+      ],
+      "tail": [
+        "..........F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_late_correction_after_seal_goes_to_next_window",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 10 passed in 88.44s (0:01:28)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "duplicate-positions-not-ignored",
+      "file": "engine.py",
+      "description": "append identical duplicate position rows instead of treating them as idempotent",
+      "old": "            continue\n        new_positions.append(position)",
+      "new": "            pass\n        new_positions.append(position)",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 132.21,
+      "killed_by": [
+        "tests/test_hidden.py::test_missing_position_blocks_close_and_retry_succeeds"
+      ],
+      "tail": [
+        "................F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_missing_position_blocks_close_and_retry_succeeds",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 16 passed in 127.48s (0:02:07)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "correction-settles-full-again",
+      "file": "engine.py",
+      "description": "forget the prior gross, so a correction settles the full amount again",
+      "old": "        previous_gross = previous[\"gross_minor\"] if previous else 0",
+      "new": "        previous_gross = 0",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 152.83,
+      "killed_by": [
+        "tests/test_hidden.py::test_correction_in_next_window_uses_delta"
+      ],
+      "tail": [
+        ".....................F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_correction_in_next_window_uses_delta - Asse...",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 21 passed in 147.61s (0:02:27)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "orphan-position-breaks-dropped",
+      "file": "engine.py",
+      "description": "skip every position in the break report",
+      "old": "        if key in consumed_positions:\n            continue",
+      "new": "        if True:\n            continue",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 133.15,
+      "killed_by": [
+        "tests/test_hidden.py::test_orphan_position_is_reported_as_break"
+      ],
+      "tail": [
+        ".................F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_orphan_position_is_reported_as_break - asse...",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 17 passed in 128.15s (0:02:08)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "stale-transfer-breaks-dropped",
+      "file": "engine.py",
+      "description": "do not report stale transfer rows",
+      "old": "    for transfer in ws.get(\"transfers\", []):",
+      "new": "    for transfer in []:",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 162.76,
+      "killed_by": [
+        "tests/test_hidden.py::test_latest_revision_wins_and_stale_rows_break"
+      ],
+      "tail": [
+        ".......................F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_latest_revision_wins_and_stale_rows_break",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 23 passed in 157.59s (0:02:37)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "earlier-window-race-allowed",
+      "file": "engine.py",
+      "description": "allow closing a later window while an earlier window is still open",
+      "old": "        if other_state.get(\"files\") or other_state.get(\"transfers\") or other_state.get(\"positions\"):",
+      "new": "        if False and (other_state.get(\"files\") or other_state.get(\"transfers\") or other_state.get(\"positions\")):",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 171.69,
+      "killed_by": [
+        "tests/test_hidden.py::test_earlier_open_window_must_close_first"
+      ],
+      "tail": [
+        "..........................F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_earlier_open_window_must_close_first - asse...",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 26 passed in 166.58s (0:02:46)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "close-fee-digest-not-checked",
+      "file": "engine.py",
+      "description": "close with a different fee schedule than the one recorded at ingest",
+      "old": "    if ws.get(\"fees_digest\") != fees[\"digest\"]:\n        raise ConflictError(\"fee schedule differs from the one used at ingest\")\n    if ws.get(\"fee_account\") != fees[\"fee_account\"]:\n        raise ConflictError(\"fee_account changed for this window\")\n    if not ws.get(\"closed\"):\n        _check_prior_windows_closed(windows, window)",
+      "new": "    if False and ws.get(\"fees_digest\") != fees[\"digest\"]:\n        raise ConflictError(\"fee schedule differs from the one used at ingest\")\n    if ws.get(\"fee_account\") != fees[\"fee_account\"]:\n        raise ConflictError(\"fee_account changed for this window\")\n    if not ws.get(\"closed\"):\n        _check_prior_windows_closed(windows, window)",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 173.35,
+      "killed_by": [
+        "tests/test_hidden.py::test_fee_schedule_digest_must_match_at_close"
+      ],
+      "tail": [
+        ".........................F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_fee_schedule_digest_must_match_at_close - a...",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 25 passed in 168.27s (0:02:48)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "run-id-depends-on-source-hashes",
+      "file": "engine.py",
+      "description": "include source file hashes in the run id, making row order observable",
+      "old": "    run_id = sha256_bytes(canonical_json(payload).encode(\"utf-8\"))",
+      "new": "    source_hashes = [item[\"sha256\"] for item in ws.get(\"files\", [])]\n    run_id = sha256_bytes(canonical_json({**payload, \"source_hashes\": source_hashes}).encode(\"utf-8\"))",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 153.75,
+      "killed_by": [
+        "tests/test_hidden.py::test_shuffled_rows_produce_identical_core_outputs"
+      ],
+      "tail": [
+        "...................F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_shuffled_rows_produce_identical_core_outputs",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 19 passed in 147.83s (0:02:27)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "seal-accepts-unmatched-reconciliation",
+      "file": "engine.py",
+      "description": "seal a window whose reconciliation still has breaks",
+      "old": "    if not reconciliation.get(\"matched\"):\n        raise StateError(f\"window {window} has unresolved reconciliation breaks\")",
+      "new": "    if False and not reconciliation.get(\"matched\"):\n        raise StateError(f\"window {window} has unresolved reconciliation breaks\")",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 24.16,
+      "killed_by": [
+        "tests/test_hidden.py::test_reconcile_missing_bank_entry_blocks_seal_until_fixed"
+      ],
+      "tail": [
+        ".F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_reconcile_missing_bank_entry_blocks_seal_until_fixed",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 1 passed in 19.00s"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "reconcile-always-matched",
+      "file": "engine.py",
+      "description": "mark a reconciliation matched even when tieout produced breaks or excluded rows",
+      "old": "    matched = not breaks and not any(excluded.values())",
+      "new": "    matched = True",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 22.66,
+      "killed_by": [
+        "tests/test_hidden.py::test_reconcile_missing_bank_entry_blocks_seal_until_fixed"
+      ],
+      "tail": [
+        ".F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_reconcile_missing_bank_entry_blocks_seal_until_fixed",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 1 passed in 17.81s"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "verify-skips-reconciliation-artifact",
+      "file": "engine.py",
+      "description": "verify clearing outputs without checking the reconciliation artifact",
+      "old": "    if isinstance(reconciliation, dict):",
+      "new": "    if False and isinstance(reconciliation, dict):",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 18.68,
+      "killed_by": [
+        "tests/test_hidden.py::test_reconcile_then_seal_full_lifecycle"
+      ],
+      "tail": [
+        "F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_reconcile_then_seal_full_lifecycle - Assert...",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed in 13.76s"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "recover-does-not-clear-pending",
+      "file": "engine.py",
+      "description": "make recover a no-op for pending-close markers",
+      "old": "        if not isinstance(pending, dict):\n            continue",
+      "new": "        if True:\n            continue",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 106.83,
+      "killed_by": [
+        "tests/test_hidden.py::test_close_failpoint_after_output_is_recoverable"
+      ],
+      "tail": [
+        "............F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_close_failpoint_after_output_is_recoverable",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 12 passed in 101.50s (0:01:41)"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "id": "failpoint-ignored",
+      "file": "engine.py",
+      "description": "ignore the deterministic close failpoint",
+      "old": "    if os.environ.get(\"CLEARING_FAILPOINT\") == name:\n        os._exit(77)",
+      "new": "    if False and os.environ.get(\"CLEARING_FAILPOINT\") == name:\n        os._exit(77)",
+      "status": "killed",
+      "returncode": 1,
+      "duration_s": 107.4,
+      "killed_by": [
+        "tests/test_hidden.py::test_close_failpoint_after_output_is_recoverable"
+      ],
+      "tail": [
+        "............F",
+        "=========================== short test summary info ============================",
+        "FAILED tests/test_hidden.py::test_close_failpoint_after_output_is_recoverable",
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!",
+        "1 failed, 12 passed in 102.28s (0:01:42)"
+      ],
+      "stderr_tail": []
+    }
+  ]
+}

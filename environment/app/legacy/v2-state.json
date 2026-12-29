@@ -1,0 +1,71 @@
+{
+  "schema": "clearing-state-v1",
+  "windows": {
+    "2026-03-01": {
+      "closed": true,
+      "fee_account": "CLEARING_FEES",
+      "fees_digest": "2e4ccc2c70ef3d4de34a31dd133bacb74cd1be01e75f33782580af52e3191536",
+      "files": [
+        {
+          "kind": "transfers",
+          "name": "transfers.csv",
+          "rows": 1,
+          "sha256": "994243fed10362f7fee5219ba75fd93b37598d718df1dce2ffbb3fcb1c1837e4"
+        },
+        {
+          "kind": "positions",
+          "name": "positions.csv",
+          "rows": 2,
+          "sha256": "cf9bdbbd6c77bed45e56773eca73aadd41f6147b8988730c2abc717490aaa0f2"
+        }
+      ],
+      "pending_close": null,
+      "positions": [
+        {
+          "amount_minor": -10000,
+          "currency": "USD",
+          "participant": "PAYER-A",
+          "revision": 1,
+          "role": "PAYER",
+          "transfer_id": "T1",
+          "window": "2026-03-01"
+        },
+        {
+          "amount_minor": 10000,
+          "currency": "USD",
+          "participant": "PAYEE-B",
+          "revision": 1,
+          "role": "PAYEE",
+          "transfer_id": "T1",
+          "window": "2026-03-01"
+        }
+      ],
+      "reconciliation": null,
+      "run_id": "5a33486842487c65eddbd9faf9b7ba084200a6a22afc8e449f0fdfe0924e9abd",
+      "sealed": false,
+      "settled": {
+        "T1": {
+          "currency": "USD",
+          "fee_minor": 280,
+          "gross_minor": 10000,
+          "payee": "PAYEE-B",
+          "payer": "PAYER-A",
+          "revision": 1,
+          "window": "2026-03-01"
+        }
+      },
+      "transfers": [
+        {
+          "currency": "USD",
+          "gross_minor": 10000,
+          "occurred_at": "2026-03-01T12:00:00.000000Z",
+          "payee": "PAYEE-B",
+          "payer": "PAYER-A",
+          "revision": 1,
+          "transfer_id": "T1",
+          "window": "2026-03-01"
+        }
+      ]
+    }
+  }
+}
