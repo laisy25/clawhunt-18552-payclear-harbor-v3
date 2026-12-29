@@ -36,10 +36,26 @@ attached, its license and source notice travel with that tar.
 ## Tieout and Mojaloop
 
 tieout is licensed under Apache-2.0; its copyright and license are retained in
-`environment/app/` and its source is public. Mojaloop central-settlement is
-Apache-2.0 and was consulted as a public behavioral reference only; no Mojaloop
-code is included. The original task material is licensed under Apache-2.0; see
-`NOTICE` and `docs/SOURCES.md`.
+`environment/app/` and its source is public.
+
+Mojaloop central-settlement v17.5.0, commit
+`60ecdc261223cbb38d9c2e41dae9cd78488c7acf`, is licensed under Apache-2.0. The
+package includes unmodified files from that project under
+`environment/app/vendor/mojaloop/central-settlement/` (and a verifier-side copy
+under `tests/mojaloop_original/`):
+
+- `src/models/settlementWindow/facade.js`
+- `test/unit/models/settlementWindow/facade.test.js`
+- `LICENSE.md`
+- `package.json`
+
+The upstream copyright and license headers are retained. The project is:
+<https://github.com/mojaloop/central-settlement>. The original task's Python
+`mojaloop-check`, synthetic cases, paired-missing extension and all other task
+material are original to this order and licensed under Apache-2.0; see `NOTICE`
+and `docs/SOURCES.md`. The presence of the upstream files is not an endorsement
+by Mojaloop, and the task does not claim that this commit runs in a particular
+live deployment.
 
 ## Notes
 

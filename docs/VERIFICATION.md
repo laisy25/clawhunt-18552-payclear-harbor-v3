@@ -13,7 +13,15 @@
 - Runtime container has no network. The verifier checks that `/sys/class/net` is
   exactly `lo`.
 
-## Final v3.1.0 Harbor trials
+## v3.2.0 source/schema corrections
+
+v3.2.0 changes only top-level source notices (`NOTICE`, `THIRD_PARTY_NOTICES.md`,
+`README.md`) and the `instruction.md` definition of the `mojaloop-check` output
+schema/exit semantics. It changes no solution or test code. The functional
+tree and its trial 7 / mutation evidence remain the v3.1.0 tree; the v3.2.0
+archive was rechecked below.
+
+## Final v3.1.0 functional Harbor trials
 
 Commands, run from the task directory:
 

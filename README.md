@@ -1,6 +1,6 @@
 # Payment-clearing window refactor
 
-A Harbor v1.4 task package (v3.1.0) for refactoring a payment-clearing window
+A Harbor v1.4 task package (v3.2.0) for refactoring a payment-clearing window
 prototype into an incremental, exact-money settlement pipeline with bank
 reconciliation through tieout, a real Mojaloop window-content completeness guard,
 legacy-state migration, a separate downstream settlement gateway, sealing,
@@ -89,10 +89,14 @@ grading suite.
 
 - Base: tieout v0.1.0, commit `d0d9d9b2d3eeea2469f3db427fb41b38ea6a4067`,
   Apache-2.0, <https://github.com/Vinay-K-Rajith/tieout>.
-- Behavioral reference: Mojaloop central-settlement, Apache-2.0, public settlement
-  window/balance issues. No Mojaloop code is copied.
-- New task text, synthetic fixtures, tests and reference code: original to this
-  order and licensed under Apache-2.0.
+- Real industrial source: Mojaloop central-settlement v17.5.0, commit
+  `60ecdc261223cbb38d9c2e41dae9cd78488c7acf`, Apache-2.0. Actual unmodified
+  `facade.js`, `facade.test.js`, `LICENSE.md` and `package.json` are included under
+  `environment/app/vendor/mojaloop/central-settlement/` (with a verifier-side
+  copy); the Python `mojaloop-check` replays the observable guard and upstream
+  regression case. See `THIRD_PARTY_NOTICES.md` and `docs/SOURCES.md`.
+- New task text, synthetic fixtures, tests, the Python Mojaloop replay and
+  reference code: original to this order and licensed under Apache-2.0.
 - The task was produced by an AI engineering agent (DeepSeek Harness). It is not a
   real client production project and does not claim a human senior-engineer
   signature. The source path is public-project reproduction, not customer-data

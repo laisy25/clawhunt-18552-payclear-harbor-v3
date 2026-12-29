@@ -130,6 +130,14 @@ are independent implementations, not copies of the reference.
   is a distinct codebase, not a copy of the reference. It is archived outside the
   task package and is not the grading oracle.
 
+## v3.2.0 applicability
+
+v3.2.0 changes no solution or test code. It corrects the top-level Mojaloop
+source notices and makes the already-used `mojaloop-check` output field
+(`total_guard`) and exit semantics explicit in `instruction.md`. Trial 7 already
+used `total_guard` and exited 0 for an unmatched but successfully reported check,
+so its implementation and 55/55 result remain applicable to v3.2.0.
+
 ## Attempt 7 — clean v3.1 trial (55/55 hidden checks)
 
 - Window: 2026-12-30 00:44:53–01:13:55 +08:00 (29 m 02 s).

@@ -1,5 +1,11 @@
 # Sources, licenses and producer disclosure
 
+> v3.2.0 correction: the top-level `NOTICE`, `THIRD_PARTY_NOTICES.md` and
+> `README.md` now consistently list the included Mojaloop source files and their
+> Apache-2.0 license. The vendor directory and this document were already
+> correct; the earlier top-level "no Mojaloop code" statements were a stale
+> inconsistency and have been removed.
+
 ## Base implementation
 
 | Item | Value |

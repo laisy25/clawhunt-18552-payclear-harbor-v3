@@ -2,7 +2,7 @@
 
 ## Version tested
 
-- Task package: `payment-clearing-harbor` 3.1.0
+- Task package: `payment-clearing-harbor` 3.2.0 (functional tree identical to 3.1.0; v3.2.0 changes only source notices and the instruction schema text)
 - Reference: `solution/clearing/` as recorded by `docs/MANIFEST.sha256`
 - Hidden verifier: `tests/test_hidden.py` (55 tests)
 - Original tieout verifier copy: `tests/tieout_original/tests` (144 tests)

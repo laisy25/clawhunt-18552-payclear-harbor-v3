@@ -202,6 +202,22 @@ The command must:
 7. block `dispatch` while the recorded check is unmatched. Re-running the check
    with a corrected synthetic snapshot may replace it.
 
+`OUT/upstream_check.json` must be a JSON object with at least these fields:
+
+- `matched` (boolean) and `participant_complete` (boolean);
+- `total_guard`, one of `pass`, `fail` or `no_row`. Use `pass` only when the
+  aggregate was returned and every currency total is exactly zero; use `fail` for
+  a nonzero total or a general aggregate failure, and optionally `no_row` for the
+  specific `aggregation_returned_no_row` case.
+
+`matched` is true only when `total_guard` is `pass` and `participant_complete` is
+true. The command exits `0` when it successfully validates the snapshot and writes
+this report, **even when `matched` is false**. A malformed snapshot, wrong
+protocol/window/upstream commit, unreadable input, illegal state, or a missing
+sealed window exits non-zero. The `CLEARING_FAILPOINT` boundaries above still exit
+`77`. Additional diagnostic fields such as `upstream`, `missing` or `extra` are
+optional and not required by the contract.
+
 The paired-missing case is the reason for the set check: removing two participants
 whose amounts are exact opposites leaves a zero total, so the upstream total-only
 guard alone would not prove that the window content is complete. This extension is

@@ -2,7 +2,7 @@ schema_version = "1.4"
 
 [task]
 name = "payclear-harbor/payment-clearing-window-refactor"
-version = "3.1.0"
+version = "3.2.0"
 description = "Refactor a payment-clearing prototype into a state-migrating, Mojaloop-guarded, reconciling, gateway-integrated, recoverable and auditable settlement pipeline."
 authors = [{ name = "AI engineering agent (DeepSeek Harness)" }]
 keywords = ["payments", "clearing", "settlement", "reconciliation", "migration", "gateway", "mojaloop", "data-pipeline", "idempotency", "recovery", "harbor"]

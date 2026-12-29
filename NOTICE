@@ -15,9 +15,17 @@ This package includes and modifies code from tieout v0.1.0:
 
 The `clearing` package, task instruction, synthetic fixtures, hidden tests and
 reference solution were added for this task. The tieout source and its original
-tests are retained under their original license. The public settlement-window
-questions from Mojaloop central-settlement informed the behavioral contract only;
-no Mojaloop source code is included.
+tests are retained under their original license.
+
+This package also includes unmodified files from Mojaloop central-settlement
+v17.5.0, commit 60ecdc261223cbb38d9c2e41dae9cd78488c7acf, under its Apache-2.0
+license: `src/models/settlementWindow/facade.js`,
+`test/unit/models/settlementWindow/facade.test.js`, `LICENSE.md` and
+`package.json`, under `environment/app/vendor/mojaloop/central-settlement/`
+(with a verifier-side copy). The task's Python `mojaloop-check` is an original
+replay of the observable guard and regression case; it is not a Mojaloop
+endorsement. See `THIRD_PARTY_NOTICES.md`, `docs/SOURCES.md` and the vendor
+`PROVENANCE.md` for the mapping.
 
 Third-party Python wheels are listed in THIRD_PARTY_NOTICES.md and
 docs/third_party_wheels.json. Their license texts are under docs/third_party/.
