@@ -1,9 +1,10 @@
 # Payment-clearing window refactor
 
-A Harbor v1.4 task package (v3.0.0) for refactoring a payment-clearing window
+A Harbor v1.4 task package (v3.1.0) for refactoring a payment-clearing window
 prototype into an incremental, exact-money settlement pipeline with bank
-reconciliation through tieout, legacy-state migration, a separate downstream
-settlement gateway, sealing, auditable replay and crash recovery.
+reconciliation through tieout, a real Mojaloop window-content completeness guard,
+legacy-state migration, a separate downstream settlement gateway, sealing,
+auditable replay and crash recovery.
 
 ## Package layout
 
@@ -69,15 +70,20 @@ package and its 144 tests. The contract in `instruction.md` covers:
 - migration from the real v2.0.0 `clearing-state-v1` state to the v3 schema;
 - a separate downstream `settlement_gateway` process with its own SQLite ledger,
   file spool, acknowledgement protocol and crash failpoints, plus idempotent
-  `dispatch` and ledger/ack integrity checks in `gateway-verify`.
+  `dispatch` and ledger/ack integrity checks in `gateway-verify`;
+- the real `mojaloop/central-settlement` facade and unbalanced-window test at fixed
+  commit `60ecdc261223cbb38d9c2e41dae9cd78488c7acf` (Apache-2.0), replayed by a
+  Python `mojaloop-check` guard; its unbalanced/null upstream cases and a
+  paired-missing zero-total case are executable and affect grading.
 
 ## Verification
 
 The final verification results are recorded in `docs/VERIFICATION.md`. The hidden
-verifier is `tests/test_hidden.py` (46 clearing, reconciliation, migration,
-gateway, sealing, replay and recovery checks) plus an immutable copy of tieout's
-original 144 tests. The environment's 147 visible tests (144 tieout + 3 clearing
-and gateway smoke tests) are only smoke tests and are not the grading suite.
+verifier is `tests/test_hidden.py` (55 clearing, reconciliation, Mojaloop,
+migration, gateway, sealing, replay and recovery checks) plus an immutable copy of
+tieout's original 144 tests. The environment's 149 visible tests (144 tieout + 5
+clearing/gateway/Mojaloop smoke tests) are only smoke tests and are not the
+grading suite.
 
 ## Provenance and license
 

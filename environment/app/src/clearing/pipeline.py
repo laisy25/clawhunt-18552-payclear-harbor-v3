@@ -369,3 +369,19 @@ def gateway_verify(
     gateway_db: str | Path,
 ) -> dict[str, Any]:
     return {"window": window, "verified": True}
+
+
+def mojaloop_check(
+    *,
+    state_dir: str | Path,
+    window: str,
+    fees_path: str | Path,
+    snapshot_path: str | Path,
+    out_dir: str | Path,
+) -> dict[str, Any]:
+    return {
+        "window": window,
+        "matched": True,
+        "total_guard": "pass",
+        "participant_complete": True,
+    }

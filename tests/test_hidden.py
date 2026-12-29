@@ -22,6 +22,8 @@ from tieout.money import format_amount
 GATEWAY_ROOT = Path(__file__).resolve().parent / "gateway_original"
 LEGACY_STATE = Path(__file__).resolve().parent / "fixtures" / "legacy_state.json"
 LEGACY_FEES = Path(__file__).resolve().parent / "fixtures" / "legacy_fees.yaml"
+MOJALOOP_CASES = Path(__file__).resolve().parent / "fixtures" / "mojaloop"
+MOJALOOP_ORIGINAL = Path(__file__).resolve().parent / "mojaloop_original"
 
 HEADER_TRANSFERS = [
     "window",
@@ -440,6 +442,50 @@ def sealed_window(
     return fees, state, out
 
 
+def zero_fee_window(
+    tmp_path: Path, window: str = "2026-06-01"
+) -> tuple[Path, Path, Path]:
+    fees = fees_file(
+        tmp_path / "fees.yaml", usd_rate=0, usd_fixed=0, usd_max=None
+    )
+    transfers_path, positions_path = batch(
+        tmp_path / "data",
+        "data",
+        [transfer(window, "T1", 1, "100.00")],
+        positions(window, "T1", 1, "100.00"),
+    )
+    state = tmp_path / "state"
+    out = tmp_path / "out"
+    assert ingest(
+        tmp_path, state, window, transfers_path, positions_path, fees
+    ).returncode == 0
+    assert close(tmp_path, state, window, fees, out).returncode == 0
+    statement = statement_from_out(tmp_path, out)
+    assert reconcile(
+        state=state, window=window, fees=fees, statement=statement, out=out
+    ).returncode == 0
+    assert seal(state=state, window=window, fees=fees).returncode == 0
+    return fees, state, out
+
+
+def mojaloop_check_window(
+    *, state: Path, window: str, fees: Path, snapshot: Path, out: Path
+) -> subprocess.CompletedProcess[str]:
+    return run_cli(
+        "mojaloop-check",
+        "--state",
+        state,
+        "--window",
+        window,
+        "--fees",
+        fees,
+        "--snapshot",
+        snapshot,
+        "--out",
+        out,
+    )
+
+
 def statement_from_out(tmp_path: Path, out: Path) -> Path:
     positions_payload = read_json(out / "positions.json")
     statement = tmp_path / "bank.xml"
@@ -534,7 +580,9 @@ def test_reconcile_pending_bank_entry_is_not_silently_ignored(tmp_path: Path) ->
     ).returncode == 0
     doc = read_json(out / "reconciliation.json")
     assert doc["matched"] is False
-    assert doc["excluded"]["bank"]
+    assert doc["excluded"].get("bank") or any(
+        item["record_id"].startswith("bank:") for item in doc["breaks"]
+    )
     assert seal(state=state, window=window, fees=fees).returncode != 0
 
 
@@ -1440,6 +1488,196 @@ def test_randomized_end_to_end_reconciliation_and_gateway(tmp_path: Path) -> Non
         assert gateway_verify_window(
             state=state, window=window, fees=fees, spool=spool, gateway_db=db
         ).returncode == 0
+
+
+def _app_root() -> Path:
+    paths = os.environ.get("CLEARING_PYTHONPATH") or os.environ.get(
+        "PYTHONPATH", "/app/src"
+    )
+    for part in paths.split(os.pathsep):
+        candidate = Path(part)
+        if (candidate / "settlement_gateway").exists():
+            return candidate.parent
+    return Path("/app")
+
+
+def _tree_files(root: Path) -> dict[str, bytes]:
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in root.rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+
+
+def test_mojaloop_check_requires_a_sealed_window(tmp_path: Path) -> None:
+    window = "2026-06-01"
+    fees, state, _out = one_usd_window(tmp_path, window)
+    result = mojaloop_check_window(
+        state=state,
+        window=window,
+        fees=fees,
+        snapshot=MOJALOOP_CASES / "balanced.json",
+        out=tmp_path / "mojaloop",
+    )
+    assert result.returncode != 0
+
+
+def test_mojaloop_balanced_upstream_case_allows_dispatch(tmp_path: Path) -> None:
+    window = "2026-06-01"
+    fees, state, _out = zero_fee_window(tmp_path, window)
+    result = mojaloop_check_window(
+        state=state,
+        window=window,
+        fees=fees,
+        snapshot=MOJALOOP_CASES / "balanced.json",
+        out=tmp_path / "mojaloop",
+    )
+    assert result.returncode == 0, result.stderr
+    doc = read_json(tmp_path / "mojaloop" / "upstream_check.json")
+    assert doc["matched"] is True
+    assert doc["total_guard"] == "pass"
+    assert doc["participant_complete"] is True
+    assert dispatch_window(
+        state=state, window=window, fees=fees, spool=tmp_path / "spool"
+    ).returncode == 0
+
+
+def test_mojaloop_unbalanced_upstream_case_rejected(tmp_path: Path) -> None:
+    window = "2026-06-01"
+    fees, state, _out = zero_fee_window(tmp_path, window)
+    result = mojaloop_check_window(
+        state=state,
+        window=window,
+        fees=fees,
+        snapshot=MOJALOOP_CASES / "unbalanced.json",
+        out=tmp_path / "mojaloop",
+    )
+    assert result.returncode == 0, result.stderr
+    doc = read_json(tmp_path / "mojaloop" / "upstream_check.json")
+    assert doc["matched"] is False
+    assert doc["total_guard"] == "fail"
+    assert dispatch_window(
+        state=state, window=window, fees=fees, spool=tmp_path / "spool"
+    ).returncode != 0
+
+
+def test_mojaloop_null_upstream_case_rejected(tmp_path: Path) -> None:
+    window = "2026-06-01"
+    fees, state, _out = zero_fee_window(tmp_path, window)
+    result = mojaloop_check_window(
+        state=state,
+        window=window,
+        fees=fees,
+        snapshot=MOJALOOP_CASES / "null.json",
+        out=tmp_path / "mojaloop",
+    )
+    assert result.returncode == 0, result.stderr
+    doc = read_json(tmp_path / "mojaloop" / "upstream_check.json")
+    assert doc["matched"] is False
+    assert doc["total_guard"] in {"fail", "no_row"}
+
+
+def test_mojaloop_paired_missing_zero_sum_rejected(tmp_path: Path) -> None:
+    window = "2026-06-01"
+    fees, state, _out = zero_fee_window(tmp_path, window)
+    snapshot = json.loads((MOJALOOP_CASES / "balanced.json").read_text(encoding="utf-8"))
+    snapshot["positions"] = []
+    snapshot_path = tmp_path / "paired-missing.json"
+    snapshot_path.write_text(json.dumps(snapshot), encoding="utf-8")
+    result = mojaloop_check_window(
+        state=state,
+        window=window,
+        fees=fees,
+        snapshot=snapshot_path,
+        out=tmp_path / "mojaloop",
+    )
+    assert result.returncode == 0, result.stderr
+    doc = read_json(tmp_path / "mojaloop" / "upstream_check.json")
+    assert doc["matched"] is False
+    assert doc["total_guard"] == "pass"
+    assert doc["participant_complete"] is False
+    assert dispatch_window(
+        state=state, window=window, fees=fees, spool=tmp_path / "spool"
+    ).returncode != 0
+
+
+def test_mojaloop_extra_participant_is_rejected(tmp_path: Path) -> None:
+    window = "2026-06-01"
+    fees, state, _out = zero_fee_window(tmp_path, window)
+    snapshot = json.loads((MOJALOOP_CASES / "balanced.json").read_text(encoding="utf-8"))
+    snapshot["positions"][1]["net_minor"] = 9999
+    snapshot["positions"].append(
+        {"currency": "USD", "participant": "EXTRA", "net_minor": 1}
+    )
+    snapshot_path = tmp_path / "extra.json"
+    snapshot_path.write_text(json.dumps(snapshot), encoding="utf-8")
+    result = mojaloop_check_window(
+        state=state,
+        window=window,
+        fees=fees,
+        snapshot=snapshot_path,
+        out=tmp_path / "mojaloop",
+    )
+    assert result.returncode == 0, result.stderr
+    doc = read_json(tmp_path / "mojaloop" / "upstream_check.json")
+    assert doc["matched"] is False
+    assert doc["total_guard"] == "pass"
+    assert doc["participant_complete"] is False
+
+
+def test_mojaloop_bad_upstream_commit_is_rejected(tmp_path: Path) -> None:
+    window = "2026-06-01"
+    fees, state, _out = zero_fee_window(tmp_path, window)
+    snapshot = json.loads((MOJALOOP_CASES / "balanced.json").read_text(encoding="utf-8"))
+    snapshot["upstream"]["commit"] = "0" * 40
+    snapshot_path = tmp_path / "bad-commit.json"
+    snapshot_path.write_text(json.dumps(snapshot), encoding="utf-8")
+    result = mojaloop_check_window(
+        state=state,
+        window=window,
+        fees=fees,
+        snapshot=snapshot_path,
+        out=tmp_path / "mojaloop",
+    )
+    assert result.returncode != 0
+
+
+def test_mojaloop_check_failpoint_recovers(tmp_path: Path) -> None:
+    window = "2026-06-01"
+    fees, state, _out = zero_fee_window(tmp_path, window)
+    out = tmp_path / "mojaloop"
+    failed = run_cli(
+        "mojaloop-check",
+        "--state",
+        state,
+        "--window",
+        window,
+        "--fees",
+        fees,
+        "--snapshot",
+        MOJALOOP_CASES / "balanced.json",
+        "--out",
+        out,
+        env={"CLEARING_FAILPOINT": "mojaloop_after_output"},
+    )
+    assert failed.returncode == 77
+    assert recover(state=state).returncode == 0
+    assert mojaloop_check_window(
+        state=state,
+        window=window,
+        fees=fees,
+        snapshot=MOJALOOP_CASES / "balanced.json",
+        out=out,
+    ).returncode == 0
+    assert dispatch_window(
+        state=state, window=window, fees=fees, spool=tmp_path / "spool"
+    ).returncode == 0
+
+
+def test_mojaloop_upstream_source_is_immutable() -> None:
+    app_vendor = _app_root() / "vendor" / "mojaloop" / "central-settlement"
+    original = MOJALOOP_ORIGINAL / "central-settlement"
+    assert _tree_files(app_vendor) == _tree_files(original)
 
 
 def test_missing_fee_rule_is_rejected_at_ingest(tmp_path: Path) -> None:

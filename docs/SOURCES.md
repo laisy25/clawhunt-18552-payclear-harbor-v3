@@ -28,31 +28,68 @@ The buyer's original `description` says: "来源：真实工业项目脱敏或�
 真实项目复现". The delivered task does not fully satisfy either branch as
 written:
 
-- it is not a de-identified real industrial project; it is a public open-source
-  base (`tieout`) with an original synthetic clearing/reconciliation/gateway layer;
+- it is not a de-identified customer production project; it uses public
+  open-source industrial code (`tieout` and, since v3.1.0,
+  `mojaloop/central-settlement`) with an original synthetic clearing/
+  reconciliation/gateway layer;
 - the actual producer is an AI engineering agent, not a human senior engineer
   reproducing a real project;
 - no customer-written acceptance or waiver of this source path was provided.
 
-No authorized, verifiable, real-industrial desensitized payment-clearing material
-was available in this order. I did not fabricate a client, senior-engineer
-identity, credential or authorization. The buyer must accept this disclosed path
-or supply a compliant source; this remains an unresolved qualification gap, not a
-claim that the two original paths were met. The AI producer and the public
-open-source base are disclosed in the bid and in this package.
+The v3.1.0 task now materially includes the real Apache-2.0
+`mojaloop/central-settlement` facade, its actual unbalanced/balanced close tests
+and its license at fixed commit
+`60ecdc261223cbb38d9c2e41dae9cd78488c7acf`. That is real industrial engineering
+source, not a customer production dataset. The full MySQL/Knex JavaScript facade
+is not executable in this offline Python image; its observable guard and the
+actual upstream regression case are replayed by the Python `mojaloop-check`
+command and affect grading. The paired-missing zero-total case is our explicit
+extension. No customer data, production credentials or customer-written source
+waiver is present. The AI producer and the public industrial sources are disclosed
+in the bid and in this package; the buyer must accept this disclosed path or
+supply a compliant source.
 
-## Behavioral reference
+## Real industrial project: Mojaloop central-settlement
 
-Mojaloop central-settlement, Apache-2.0:
-<https://github.com/mojaloop/central-settlement>. Its public settlement-window
-close, pre-aggregation completeness, participant debit/credit balance and race
-discussions (for example PR #469 and PR #490) informed the task's behavioral
-requirements: do not aggregate an incomplete window, check balance before
-aggregation, and do not allow a close to mutate an already-closed window.
+| Item | Value |
+|---|---|
+| Project | mojaloop/central-settlement |
+| Version | 17.5.0 (`package.json`) |
+| Fixed commit | `60ecdc261223cbb38d9c2e41dae9cd78488c7acf` |
+| Source | <https://github.com/mojaloop/central-settlement> |
+| License | Apache-2.0 (`LICENSE.md` in the vendor directory) |
+| Local files | `environment/app/vendor/mojaloop/central-settlement/` |
+| Immutable verifier copy | `tests/mojaloop_original/central-settlement/` |
 
-No Mojaloop source code, production data or proprietary rule book is copied. No
-Mojaloop code is required at runtime. The license text is not included because no
-Mojaloop file is redistributed; the reference URL is provided for traceability.
+Included upstream engineering files:
+
+- `src/models/settlementWindow/facade.js` — the real settlement-window facade.
+  Lines 301-309 sum `participantPositionChange` in `tmp_swc_agg` and reject before
+  aggregation when `ledgerTotal.balanced == null` or is not zero.
+- `test/unit/models/settlementWindow/facade.test.js` — the real upstream unit
+  tests. The close test at line 821 mocks `balanced: 1` and expects rejection; the
+  successful close test at line 990 mocks `balanced: 0`.
+- `LICENSE.md`, `package.json`, `PROVENANCE.md` and the derived `cases/*.json`
+  snapshots.
+
+Mapping from real engineering originals to task execution:
+
+| Upstream original | Task material | Treatment |
+|---|---|---|
+| `facade.js` lines 301-309, pre-aggregation total guard | `mojaloop_check()` total guard in `solution/clearing/engine.py`; `mojaloop-check` command | Replayed in Python; source retained; no production DB rows copied |
+| `facade.js` `participantPositionChange` aggregation keyed by participant/currency | snapshot `positions`; sealed clearing net positions | Replaced with synthetic participants/amounts; the observable per-participant set is checked |
+| `facade.test.js` line 821, `balanced: 1` rejection | `vendor/.../cases/unbalanced.json`; `tests/fixtures/mojaloop/unbalanced.json` | Synthetic position set summing to 1; actual test source and line retained |
+| `facade.test.js` line 990, `balanced: 0` success | `vendor/.../cases/balanced.json`; `tests/fixtures/mojaloop/balanced.json` | Synthetic position set summing to 0 |
+| `facade.js` `balanced == null` branch | `vendor/.../cases/null.json` | Derived synthetic case; no upstream null test exists, marked as such |
+| paired-missing zero-total case | hidden tests | Our extension beyond the upstream total-only guard; not claimed as upstream |
+| MySQL/Knex JS runtime and Mojaloop packages | not executed | Not present offline; replayed behavior only, disclosed in the task |
+
+The two public behavioral discussions PR #469 (closed discussion) and PR #490
+(merged) informed the broader settlement-window behavior; the actual v3.1.0
+evidence is the fixed source and test above. The project application background
+page <https://mojaloop.io/system-integrator-directory/entry/1521/> is retained as
+deployment context; it does not prove that this specific commit runs in a
+particular live deployment.
 
 ## Original task material
 
@@ -66,7 +103,10 @@ The following are original to this order and are offered under Apache-2.0:
   recovery. The v3 additions cover the v2.0.0-state migration, cross-process
   gateway dispatch/acknowledgement, gateway-ledger verification and their failure
   recovery. The gateway is an original synthetic system, not a third-party
-  product.
+  product. The v3.1.0 additions are the Python `mojaloop-check` replay harness,
+  the synthetic upstream cases, the paired-missing extension and the corresponding
+  hidden tests; the actual Mojaloop facade, test, license and package metadata are
+  the third-party Apache-2.0 source listed above, not claimed as original.
 - The task was produced with an AI engineering agent using DeepSeek Harness. It
   does not claim a real enterprise commission, a human senior-engineer identity or
   a professional credential. The actual producer is disclosed so the buyer can

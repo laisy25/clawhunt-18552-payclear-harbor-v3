@@ -27,24 +27,24 @@ dependency, not a claim that each stage was serial.
 | Milestone | Scope | Checkpoint evidence | Status |
 |---|---|---|---|
 | M0 | Confirm the public base, license, source commit, producer disclosure and no-real-data boundary. | `docs/SOURCES.md`; tieout `LICENSE`; upstream commit `d0d9d9b2...`; local 144-test run. | Complete |
-| M1 | Freeze the v3 solver-facing contract and build the offline image contract. | `instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/requirements.txt`, wheelhouse and SHA-256 inventory; `docker build --network=none` succeeded. | Complete |
-| M2 | Provide the deliberately incomplete `clearing` starter, the provided `settlement_gateway`, the v2.0.0 legacy sample, visible smoke tests and synthetic fixtures. | `environment/app/src/clearing`, `environment/app/src/settlement_gateway`, `environment/app/legacy/`, `environment/app/tests/test_clearing_visible.py`, `environment/app/tests/test_gateway_visible.py`; image runs 147 visible tests as uid 10000. | Complete |
-| M3 | Implement the v3 reference without changing tieout or the gateway: clearing, revisions, tieout reconciliation, seal, audit replay, v2.0.0 migration, gateway dispatch/ack/ledger verification, failpoints and recovery. | `solution/clearing`; hidden suite 46/46; visible suite 147/147; 144 upstream tests pass. | Complete |
-| M4 | Put the hidden tests, gateway immutable copy and upstream tests behind an isolated verifier and validate through Harbor. | `tests/test.sh`, `tests/run_verifier.py`, `tests/test_hidden.py`, `tests/gateway_original/`, `tests/tieout_original/`; `oracle-v3b` = 1.0 (190 passed), `nop-v3b` = 0.0 (39 failed, 151 passed). | Complete |
-| M5 | Run mutation testing, a clean v3 model trial and an anti-cheating audit; update milestone, source and verification documents. | `docs/MUTATION_REPORT.md` (20/20 killed), `docs/MODEL_TRIAL.md` (v3 trial 6: 46/46), `docs/ANTI_CHEAT_AUDIT.md`; hardcoded fake 40/46 hidden failures. | Complete |
+| M1 | Freeze the v3.1 solver-facing contract and build the offline image contract. | `instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/requirements.txt`, wheelhouse and SHA-256 inventory; `docker build --network=none` succeeded. | Complete |
+| M2 | Provide the deliberately incomplete `clearing` starter, the provided `settlement_gateway`, the Mojaloop source/cases, the v2.0.0 legacy sample, visible smoke tests and synthetic fixtures. | `environment/app/src/clearing`, `environment/app/src/settlement_gateway`, `environment/app/vendor/mojaloop/central-settlement/`, `environment/app/legacy/`, visible smoke tests; image runs 149 visible tests as uid 10000. | Complete |
+| M3 | Implement the v3.1 reference without changing tieout, the gateway or the Mojaloop snapshot: clearing, revisions, tieout reconciliation, seal, audit replay, v2.0.0 migration, gateway dispatch/ack/ledger verification, Mojaloop window-content check, failpoints and recovery. | `solution/clearing`; hidden suite 55/55; visible suite 149/149; 144 upstream tests pass. | Complete |
+| M4 | Put the hidden tests, gateway/Mojaloop immutable copies and upstream tests behind an isolated verifier and validate through Harbor. | `tests/test.sh`, `tests/run_verifier.py`, `tests/test_hidden.py`, `tests/gateway_original/`, `tests/mojaloop_original/`, `tests/tieout_original/`; `oracle-v31` = 1.0 (199 passed), `nop-v31` = 0.0 (47 failed, 152 passed). | Complete |
+| M5 | Run mutation testing, a clean v3.1 model trial and an anti-cheating audit; update milestone, source and verification documents. | `docs/MUTATION_REPORT.md` (23/23 killed), `docs/MODEL_TRIAL.md` (v3.1 trial 7: 55/55), `docs/ANTI_CHEAT_AUDIT.md`; hardcoded fake 46/55 hidden failures. | Complete |
 | M6 | Freeze the tree, generate the manifest, run the final archive oracle/nop and package the delivery. | `docs/MANIFEST.sha256`, final oracle/nop evidence, package archive, delivery text. | Complete |
 
 ## Recorded checkpoint results and commands
 
 | Checkpoint | Command (from the task root) | Exit | Observed result |
 |---|---|---:|---|
-| Reference hidden | `PYTHONPATH=solution:environment/app/src python -m pytest -q tests/test_hidden.py` | 0 | 46 passed in 311.91 s |
-| Visible | `PYTHONPATH=src python -m pytest -q tests` (in `environment/app`) | 0 | 147 passed in 12.69 s |
-| Oracle | `harbor run -p . -a oracle` | 0 | 1.0; 190 passed in 100.59 s; job 2 m 48 s |
-| Nop | `harbor run -p . -a nop` | 0 | 0.0; 39 failed, 151 passed in 77.28 s; job 2 m 12 s |
-| Hardcoded fake | hidden suite against the separate fake package | 1 | 40 failed, 6 passed; 147 visible passed |
-| Mutation | `python mutation_test.py` | 0 | 20/20 selected mutants killed; baseline 46 passed |
-| Clean v3 trial 6 | isolated workspace, task package/reference removed | n/a | 147 visible; 46/46 hidden; 20 m 48 s |
+| Reference hidden | `PYTHONPATH=solution:environment/app/src python -m pytest -q tests/test_hidden.py` | 0 | 55 passed in 383.68 s |
+| Visible | `PYTHONPATH=src python -m pytest -q tests` (in `environment/app`) | 0 | 149 passed in 9.21 s |
+| Oracle | `harbor run -p . -a oracle` | 0 | 1.0; 199 passed in 119.51 s; job 3 m 21 s |
+| Nop | `harbor run -p . -a nop` | 0 | 0.0; 47 failed, 152 passed in 100.56 s; job 2 m 45 s |
+| Hardcoded fake | hidden suite against the separate fake package | 1 | 46 failed, 9 passed; 149 visible passed |
+| Mutation | `python mutation_test.py` | 0 | 23/23 selected mutants killed; baseline 55 passed |
+| Clean v3.1 trial 7 | isolated workspace, task package/reference removed | n/a | 149 visible; 55/55 hidden; 29 m 02 s |
 | Invalid v2 trial 4 | reference copied from outside workspace | n/a | excluded; not a trial result |
 
 Each row's artifact is the file named in the command or the evidence under
@@ -88,6 +88,11 @@ reusing these results.
 - The gateway is an independent process. Its failure boundaries
   (`after_ledger_before_ack`, `after_ack_before_cleanup`) and the clearing
   boundaries (`close_after_output`, `close_after_state`, `dispatch_after_outbox`,
-  `dispatch_after_state`, `migrate_after_state`) are separate recovery points.
+  `dispatch_after_state`, `migrate_after_state`, `mojaloop_after_output`,
+  `mojaloop_after_state`) are separate recovery points.
+- `mojaloop-check` depends on a sealed window, the pinned Apache-2.0 Mojaloop
+  facade/test case and the snapshot's participant rows. The total-only upstream
+  guard and the per-participant completeness set are deliberately distinct; the
+  paired-missing case is our extension.
 - The randomized hidden test crosses all of these layers; it generated fresh
   windows, amounts, currencies and participant ids at run time.

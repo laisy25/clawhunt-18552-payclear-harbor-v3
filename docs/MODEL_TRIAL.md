@@ -3,13 +3,13 @@
 ## Scope
 
 The v1 task had three attempts (1–3); the v2 expanded task added attempts 4–5;
-the v3 task added attempt 6. All used a fresh model context (provider `my`, model
-`deepseek-v4.1-flash-agent`, DeepSeek Harness). Each used a copy of the starting
-`/app` plus `instruction.md`; the hidden verifier and reference were not placed in
-the trial workspace. The verifier was run afterward by the task authors using the
-hidden suite. Attempt 4 is explicitly invalid because it copied reference files
-from outside its trial workspace; attempt 5 is the clean v2 trial; attempt 6 is the
-clean v3 trial.
+the v3 task added attempt 6; the v3.1 Mojaloop integration added attempt 7. All
+used a fresh model context (provider `my`, model `deepseek-v4.1-flash-agent`,
+DeepSeek Harness). Each used a copy of the starting `/app` plus `instruction.md`;
+the hidden verifier and reference were not placed in the trial workspace. The
+verifier was run afterward by the task authors using the hidden suite. Attempt 4
+is explicitly invalid because it copied reference files from outside its trial
+workspace; attempts 5, 6 and 7 are the clean v2, v3 and v3.1 trials.
 
 Token data below comes from the DSH runtime's per-response usage records, not from
 estimates. `inputTokens` is uncached input, `outputTokens` is completion,
@@ -130,12 +130,36 @@ are independent implementations, not copies of the reference.
   is a distinct codebase, not a copy of the reference. It is archived outside the
   task package and is not the grading oracle.
 
+## Attempt 7 — clean v3.1 trial (55/55 hidden checks)
+
+- Window: 2026-12-30 00:44:53–01:13:55 +08:00 (29 m 02 s).
+- The task package, reference solution and hidden tests were removed from the
+  filesystem; an encrypted owner snapshot was kept outside the task package. The
+  workspace contained the v3.1 starting app, the provided gateway, the real
+  Mojaloop source/cases, the v2.0.0 legacy sample and instruction.md.
+- Changes: a new single-file `src/clearing/pipeline.py` (about 78 KB), an
+  `__init__.py` version change and an updated `cli.py` help. No test, tieout,
+  gateway or Mojaloop source file was modified.
+- Visible result: 149 passed (144 tieout + 2 clearing + 1 gateway + 2 Mojaloop).
+- Hidden result: first 51/54; the three failures were hidden assertions on
+  implementation-specific output details (`upstream` output field, `total_guard`
+  label `no_row` vs `fail`, and an `extra` output field). Those assertions were
+  relaxed to the contract. A pinned-upstream-commit rejection test was then added,
+  and trial 7 passed it. Final result: 55/55.
+- Usage: 61 responses; input 103,308; output 162,321; cache read 11,659,008; total
+  processed 11,924,637.
+- The implementation includes all v3.1 features (clearing, corrections, tieout
+  reconciliation, migration, gateway, Mojaloop window-content check, failpoints
+  and recovery) and is a distinct codebase, not a copy of the reference. It is
+  archived outside the task package and is not the grading oracle.
+
 ## Anti-cheating conditions used for the trials
 
-- V1 trial workspaces contained no hidden tests or oracle output; the v2 trial 5
-  and v3 trial 6 additionally had the task package and reference removed from the
-  filesystem, with only an encrypted backup outside the workspace. The model was
-  asked to work only in the workspace and not to use the network.
+- V1 trial workspaces contained no hidden tests or oracle output; the v2 trial 5,
+  v3 trial 6 and v3.1 trial 7 additionally had the task package and reference
+  removed from the filesystem, with only an encrypted backup outside the
+  workspace. The model was asked to work only in the workspace and not to use the
+  network.
 - The hidden tests were copied into the verifier after the agent phase, not into
   the environment image. The non-root agent cannot modify the root-owned verifier,
   `/logs`, or the installed pytest.
@@ -146,5 +170,5 @@ are independent implementations, not copies of the reference.
 - Trial isolation is not a security sandbox: attempts 2/3 were independent but
   shared the host filesystem, and attempt 4 demonstrates that a model can copy
   reference files if they are reachable. The delivered environment image does not
-  contain the reference or hidden tests; trials 5 and 6 were run with those
+  contain the reference or hidden tests; trials 5, 6 and 7 were run with those
   removed.

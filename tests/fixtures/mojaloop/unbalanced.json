@@ -1,0 +1,28 @@
+{
+  "protocol": "mojaloop-window-content-v1",
+  "window": "2026-06-01",
+  "upstream": {
+    "project": "mojaloop/central-settlement",
+    "version": "17.5.0",
+    "commit": "60ecdc261223cbb38d9c2e41dae9cd78488c7acf",
+    "source_file": "src/models/settlementWindow/facade.js",
+    "source_lines": "301-309",
+    "test_file": "test/unit/models/settlementWindow/facade.test.js",
+    "test_name": "close the specified open window will throw an error if debit/credit not balanced.",
+    "test_line": 821,
+    "mock_balanced": 1
+  },
+  "aggregation_returned_no_row": false,
+  "positions": [
+    {
+      "currency": "USD",
+      "participant": "PAYER-A",
+      "net_minor": -10000
+    },
+    {
+      "currency": "USD",
+      "participant": "PAYEE-B",
+      "net_minor": 10001
+    }
+  ]
+}

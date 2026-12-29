@@ -1,207 +1,292 @@
-FFFFFFFFFFFFFFFF.FF.FFFFFFFF...FFFFFFFFF.FFF.F.......................... [ 37%]
-........................................................................ [ 75%]
-..............................................                           [100%]
+FFFFFFFFFFFFFFFF.FF.FFFFFFFF...FFFFFFFFF.FFF.FFFFFFFF.F................. [ 36%]
+........................................................................ [ 72%]
+.......................................................                  [100%]
 =================================== FAILURES ===================================
 ___________________ test_reconcile_then_seal_full_lifecycle ____________________
-tests/test_hidden.py:468: in test_reconcile_then_seal_full_lifecycle
+tests/test_hidden.py:514: in test_reconcile_then_seal_full_lifecycle
     assert len(doc["matches"]) == 3
 E   assert 0 == 3
 E    +  where 0 = len([])
 __________ test_reconcile_missing_bank_entry_blocks_seal_until_fixed ___________
-tests/test_hidden.py:487: in test_reconcile_missing_bank_entry_blocks_seal_until_fixed
+tests/test_hidden.py:533: in test_reconcile_missing_bank_entry_blocks_seal_until_fixed
     assert read_json(out / "reconciliation.json")["matched"] is False
 E   assert True is False
 __________________ test_reconcile_extra_bank_entry_is_a_break __________________
-tests/test_hidden.py:519: in test_reconcile_extra_bank_entry_is_a_break
+tests/test_hidden.py:565: in test_reconcile_extra_bank_entry_is_a_break
     assert doc["matched"] is False
 E   assert True is False
 __________ test_reconcile_pending_bank_entry_is_not_silently_ignored ___________
-tests/test_hidden.py:536: in test_reconcile_pending_bank_entry_is_not_silently_ignored
+tests/test_hidden.py:582: in test_reconcile_pending_bank_entry_is_not_silently_ignored
     assert doc["matched"] is False
 E   assert True is False
 _________________________ test_reconcile_is_idempotent _________________________
-tests/test_hidden.py:553: in test_reconcile_is_idempotent
+tests/test_hidden.py:601: in test_reconcile_is_idempotent
     assert len(read_json(out / "reconciliation.json")["matches"]) == 3
 E   assert 0 == 3
 E    +  where 0 = len([])
 ____________ test_reconcile_rejects_malformed_statement_atomically _____________
-tests/test_hidden.py:565: in test_reconcile_rejects_malformed_statement_atomically
+tests/test_hidden.py:613: in test_reconcile_rejects_malformed_statement_atomically
     assert result.returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'reconcile', '--state', '/tmp/pytest-of-root/pytest-...ent_sha256": "bb552cb551a7b870c620a61a4ccbb71afffa35f13d95c92e9a19d5e5ebccca7a", "window": "2026-04-06"}\n', stderr='').returncode
 ________________ test_reconcile_rejects_open_and_sealed_windows ________________
-tests/test_hidden.py:592: in test_reconcile_rejects_open_and_sealed_windows
+tests/test_hidden.py:640: in test_reconcile_rejects_open_and_sealed_windows
     assert reconcile(
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'reconcile', '--state', '/tmp/pytest-of-root/pytest-...ent_sha256": "3ee4cb93251013a8d13ca9581511a388a275d18d60dbbcc11c2e3a5a7acc9308", "window": "2026-04-07"}\n', stderr='').returncode
 E    +    where CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'reconcile', '--state', '/tmp/pytest-of-root/pytest-...ent_sha256": "3ee4cb93251013a8d13ca9581511a388a275d18d60dbbcc11c2e3a5a7acc9308", "window": "2026-04-07"}\n', stderr='') = reconcile(state=PosixPath('/tmp/pytest-of-root/pytest-0/test_reconcile_rejects_open_an0/state'), window='2026-04-07', fees=PosixPath('/tmp/pytest-of-root/pytest-0/test_reconcile_rejects_open_an0/fees.yaml'), statement=PosixPath('/tmp/pytest-of-root/pytest-0/test_reconcile_rejects_open_an0/bank.xml'), out=(PosixPath('/tmp/pytest-of-root/pytest-0/test_reconcile_rejects_open_an0') / 'out'))
 _________ test_seal_requires_matched_reconciliation_and_is_idempotent __________
-tests/test_hidden.py:600: in test_seal_requires_matched_reconciliation_and_is_idempotent
+tests/test_hidden.py:648: in test_seal_requires_matched_reconciliation_and_is_idempotent
     assert seal(state=state, window=window, fees=fees).returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'seal', '--state', '/tmp/pytest-of-root/pytest-0/tes...6acc5de8acfc1fa68ff4c1fd9193e95f0fa6b9869d8cb2d967ab679ad28f1d", "sealed": true, "window": "2026-04-08"}\n', stderr='').returncode
 E    +    where CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'seal', '--state', '/tmp/pytest-of-root/pytest-0/tes...6acc5de8acfc1fa68ff4c1fd9193e95f0fa6b9869d8cb2d967ab679ad28f1d", "sealed": true, "window": "2026-04-08"}\n', stderr='') = seal(state=PosixPath('/tmp/pytest-of-root/pytest-0/test_seal_requires_matched_rec0/state'), window='2026-04-08', fees=PosixPath('/tmp/pytest-of-root/pytest-0/test_seal_requires_matched_rec0/fees.yaml'))
 _________ test_verify_detects_tampered_outputs_without_mutating_state __________
-tests/test_hidden.py:626: in test_verify_detects_tampered_outputs_without_mutating_state
+tests/test_hidden.py:674: in test_verify_detects_tampered_outputs_without_mutating_state
     assert verify(state=state, window=window, fees=fees, out=out).returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'verify', '--state', '/tmp/pytest-of-root/pytest-0/t...ects_tampered_o0/out'], returncode=0, stdout='{"sealed": true, "verified": true, "window": "2026-04-09"}\n', stderr='').returncode
 E    +    where CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'verify', '--state', '/tmp/pytest-of-root/pytest-0/t...ects_tampered_o0/out'], returncode=0, stdout='{"sealed": true, "verified": true, "window": "2026-04-09"}\n', stderr='') = verify(state=PosixPath('/tmp/pytest-of-root/pytest-0/test_verify_detects_tampered_o0/state'), window='2026-04-09', fees=PosixPath('/tmp/pytest-of-root/pytest-0/test_verify_detects_tampered_o0/fees.yaml'), out=PosixPath('/tmp/pytest-of-root/pytest-0/test_verify_detects_tampered_o0/out'))
 ______________ test_verify_requires_matching_reconciliation_file _______________
-tests/test_hidden.py:644: in test_verify_requires_matching_reconciliation_file
+tests/test_hidden.py:692: in test_verify_requires_matching_reconciliation_file
     assert verify(state=state, window=window, fees=fees, out=out).returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'verify', '--state', '/tmp/pytest-of-root/pytest-0/t...uires_matching_0/out'], returncode=0, stdout='{"sealed": true, "verified": true, "window": "2026-04-10"}\n', stderr='').returncode
 E    +    where CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'verify', '--state', '/tmp/pytest-of-root/pytest-0/t...uires_matching_0/out'], returncode=0, stdout='{"sealed": true, "verified": true, "window": "2026-04-10"}\n', stderr='') = verify(state=PosixPath('/tmp/pytest-of-root/pytest-0/test_verify_requires_matching_0/state'), window='2026-04-10', fees=PosixPath('/tmp/pytest-of-root/pytest-0/test_verify_requires_matching_0/fees.yaml'), out=PosixPath('/tmp/pytest-of-root/pytest-0/test_verify_requires_matching_0/out'))
 _____________ test_late_correction_after_seal_goes_to_next_window ______________
-tests/test_hidden.py:666: in test_late_correction_after_seal_goes_to_next_window
+tests/test_hidden.py:714: in test_late_correction_after_seal_goes_to_next_window
     assert ingest(tmp_path, state, w1, extra[0], extra[1], fees).returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'ingest', '--state', '/tmp/pytest-of-root/pytest-0/t...ees.yaml'], returncode=0, stdout='{"positions_loaded": 2, "transfers_loaded": 1, "window": "2026-04-11"}\n', stderr='').returncode
 E    +    where CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'ingest', '--state', '/tmp/pytest-of-root/pytest-0/t...ees.yaml'], returncode=0, stdout='{"positions_loaded": 2, "transfers_loaded": 1, "window": "2026-04-11"}\n', stderr='') = ingest(PosixPath('/tmp/pytest-of-root/pytest-0/test_late_correction_after_sea0'), PosixPath('/tmp/pytest-of-root/pytest-0/test_late_correction_after_sea0/state'), '2026-04-11', PosixPath('/tmp/pytest-of-root/pytest-0/test_late_correction_after_sea0/extra/extra_transfers.csv'), PosixPath('/tmp/pytest-of-root/pytest-0/test_late_correction_after_sea0/extra/extra_positions.csv'), PosixPath('/tmp/pytest-of-root/pytest-0/test_late_correction_after_sea0/fees.yaml'))
 __________________ test_verify_detects_ambiguous_bank_entries __________________
-tests/test_hidden.py:694: in test_verify_detects_ambiguous_bank_entries
+tests/test_hidden.py:742: in test_verify_detects_ambiguous_bank_entries
     assert doc["matched"] is False
 E   assert True is False
 _______________ test_close_failpoint_after_output_is_recoverable _______________
-tests/test_hidden.py:723: in test_close_failpoint_after_output_is_recoverable
+tests/test_hidden.py:771: in test_close_failpoint_after_output_is_recoverable
     assert failed.returncode == 77
 E   assert 0 == 77
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'close', '--state', '/tmp/pytest-of-root/pytest-0/te...", "run_id": "501bec438f6adf73cb74cf31916fb2a95913574a70af94bfbe4c07a237aa88ae", "window": "2026-04-14"}\n', stderr='').returncode
 _______________ test_close_failpoint_after_state_is_recoverable ________________
-tests/test_hidden.py:756: in test_close_failpoint_after_state_is_recoverable
+tests/test_hidden.py:804: in test_close_failpoint_after_state_is_recoverable
     assert failed.returncode == 77
 E   assert 0 == 77
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'close', '--state', '/tmp/pytest-of-root/pytest-0/te...", "run_id": "a7883efaff2aeec78059331e48cd5cb7d104d65751594a091c1ac0519ce405a8", "window": "2026-04-15"}\n', stderr='').returncode
 _____________________________ test_cutoff_boundary _____________________________
-tests/test_hidden.py:787: in test_cutoff_boundary
+tests/test_hidden.py:835: in test_cutoff_boundary
     assert result.returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'ingest', '--state', '/tmp/pytest-of-root/pytest-0/t...ees.yaml'], returncode=0, stdout='{"positions_loaded": 2, "transfers_loaded": 1, "window": "2026-03-02"}\n', stderr='').returncode
 _______________ test_conflicting_revision_is_rejected_atomically _______________
-tests/test_hidden.py:812: in test_conflicting_revision_is_rejected_atomically
+tests/test_hidden.py:860: in test_conflicting_revision_is_rejected_atomically
     assert result.returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'ingest', '--state', '/tmp/pytest-of-root/pytest-0/t...ees.yaml'], returncode=0, stdout='{"positions_loaded": 2, "transfers_loaded": 1, "window": "2026-03-03"}\n', stderr='').returncode
 __________________ test_orphan_position_is_reported_as_break ___________________
-tests/test_hidden.py:872: in test_orphan_position_is_reported_as_break
+tests/test_hidden.py:920: in test_orphan_position_is_reported_as_break
     assert len(breaks) == 1
 E   assert 0 == 1
 E    +  where 0 = len([])
 ________________________ test_fee_rounding_is_half_even ________________________
-tests/test_hidden.py:888: in test_fee_rounding_is_half_even
+tests/test_hidden.py:936: in test_fee_rounding_is_half_even
     assert entry["target_fee_minor"] == 32
 E   assert 33 == 32
 ___________________ test_closed_window_rejects_new_transfer ____________________
-tests/test_hidden.py:934: in test_closed_window_rejects_new_transfer
+tests/test_hidden.py:982: in test_closed_window_rejects_new_transfer
     assert result.returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'ingest', '--state', '/tmp/pytest-of-root/pytest-0/t...ees.yaml'], returncode=0, stdout='{"positions_loaded": 2, "transfers_loaded": 1, "window": "2026-03-08"}\n', stderr='').returncode
 __________________ test_correction_in_next_window_uses_delta ___________________
-tests/test_hidden.py:958: in test_correction_in_next_window_uses_delta
+tests/test_hidden.py:1006: in test_correction_in_next_window_uses_delta
     assert entry["prior_revision"] == 1
 E   assert None == 1
 ________________ test_cancellation_reverses_previous_settlement ________________
-tests/test_hidden.py:987: in test_cancellation_reverses_previous_settlement
+tests/test_hidden.py:1035: in test_cancellation_reverses_previous_settlement
     assert postings == {"PAYER": 10000, "PAYEE": -9720, "FEE": -280}
 E   AssertionError: assert {'PAYER': 0, ...: 0, 'FEE': 0} == {'PAYER': 100..., 'FEE': -280}
 E     
 E     Differing items:
-E     {'FEE': 0} != {'FEE': -280}
 E     {'PAYEE': 0} != {'PAYEE': -9720}
 E     {'PAYER': 0} != {'PAYER': 10000}
+E     {'FEE': 0} != {'FEE': -280}
 E     Use -v to get more diff
 ________________ test_latest_revision_wins_and_stale_rows_break ________________
-tests/test_hidden.py:1006: in test_latest_revision_wins_and_stale_rows_break
+tests/test_hidden.py:1054: in test_latest_revision_wins_and_stale_rows_break
     assert ledger[0]["revision"] == 2
 E   assert 1 == 2
 _________________ test_duplicate_position_conflict_is_rejected _________________
-tests/test_hidden.py:1033: in test_duplicate_position_conflict_is_rejected
+tests/test_hidden.py:1081: in test_duplicate_position_conflict_is_rejected
     assert result.returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'ingest', '--state', '/tmp/pytest-of-root/pytest-0/t...ees.yaml'], returncode=0, stdout='{"positions_loaded": 3, "transfers_loaded": 1, "window": "2026-03-14"}\n', stderr='').returncode
 _________________ test_fee_schedule_digest_must_match_at_close _________________
-tests/test_hidden.py:1048: in test_fee_schedule_digest_must_match_at_close
+tests/test_hidden.py:1096: in test_fee_schedule_digest_must_match_at_close
     assert result.returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'close', '--state', '/tmp/pytest-of-root/pytest-0/te...", "run_id": "ad67ee5a7cea1e573012ea74adb7b27d7a2f961376fedf64080d7d2f6a9e1a8b", "window": "2026-03-15"}\n', stderr='').returncode
 __________________ test_earlier_open_window_must_close_first ___________________
-tests/test_hidden.py:1067: in test_earlier_open_window_must_close_first
+tests/test_hidden.py:1115: in test_earlier_open_window_must_close_first
     assert result.returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'close', '--state', '/tmp/pytest-of-root/pytest-0/te...", "run_id": "9d2c3eddcf1f31f70ff06a9479fbe6ac472564d2846f7e0800eceed10e00c496", "window": "2026-03-17"}\n', stderr='').returncode
 ________________ test_later_closed_window_blocks_earlier_close _________________
-tests/test_hidden.py:1089: in test_later_closed_window_blocks_earlier_close
+tests/test_hidden.py:1137: in test_later_closed_window_blocks_earlier_close
     assert result.returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'close', '--state', '/tmp/pytest-of-root/pytest-0/te...", "run_id": "73c6c1a4901a5ff524fecbb8b59f39dec03c72f02e53a1d1523876bd8f1b5788", "window": "2026-03-22"}\n', stderr='').returncode
 ____________________ test_dispatch_requires_a_sealed_window ____________________
-tests/test_hidden.py:1161: in test_dispatch_requires_a_sealed_window
+tests/test_hidden.py:1209: in test_dispatch_requires_a_sealed_window
     assert result.returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'dispatch', '--state', '/tmp/pytest-of-root/pytest-0...e, "run_id": "4bc1540316656f4481d5bc61b6fbc952ca0cede2731223583886017e3b0df9fa", "window": "2026-05-01"}\n', stderr='').returncode
 _______________ test_dispatch_and_gateway_apply_a_sealed_window ________________
-tests/test_hidden.py:1174: in test_dispatch_and_gateway_apply_a_sealed_window
+tests/test_hidden.py:1222: in test_dispatch_and_gateway_apply_a_sealed_window
     assert instruction["protocol"] == "settlement-gateway-v1"
            ^^^^^^^^^^^^^^^^^^^^^^^
 E   KeyError: 'protocol'
 _________________________ test_dispatch_is_idempotent __________________________
-tests/test_hidden.py:1209: in test_dispatch_is_idempotent
+tests/test_hidden.py:1257: in test_dispatch_is_idempotent
     assert balances[("USD", "PAYEE-B")] == 9720
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E   KeyError: ('USD', 'PAYEE-B')
 ___________ test_gateway_crash_after_ledger_before_ack_is_idempotent ___________
-tests/test_hidden.py:1223: in test_gateway_crash_after_ledger_before_ack_is_idempotent
+tests/test_hidden.py:1271: in test_gateway_crash_after_ledger_before_ack_is_idempotent
     assert failed.returncode == 77
 E   assert 0 == 77
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'settlement_gateway', 'run', '--db', '/tmp/pytest-of-root/pytest...2d7fdf62e95b48b61cfe", "status": "REJECTED", "window": "2026-05-04"}], "command": "run", "processed": 1}\n', stderr='').returncode
 __________ test_gateway_crash_after_ack_before_cleanup_is_idempotent ___________
-tests/test_hidden.py:1250: in test_gateway_crash_after_ack_before_cleanup_is_idempotent
+tests/test_hidden.py:1298: in test_gateway_crash_after_ack_before_cleanup_is_idempotent
     assert failed.returncode == 77
 E   assert 0 == 77
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'settlement_gateway', 'run', '--db', '/tmp/pytest-of-root/pytest...1108cdb054f959947b41", "status": "REJECTED", "window": "2026-05-05"}], "command": "run", "processed": 1}\n', stderr='').returncode
 _________________ test_gateway_verify_detects_tampered_ledger __________________
-tests/test_hidden.py:1284: in test_gateway_verify_detects_tampered_ledger
+tests/test_hidden.py:1332: in test_gateway_verify_detects_tampered_ledger
     assert gateway_verify_window(
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'gateway-verify', '--state', '/tmp/pytest-of-root/py...ateway_verify_detects_ta0/gateway.db'], returncode=0, stdout='{"verified": true, "window": "2026-05-06"}\n', stderr='').returncode
 E    +    where CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'gateway-verify', '--state', '/tmp/pytest-of-root/py...ateway_verify_detects_ta0/gateway.db'], returncode=0, stdout='{"verified": true, "window": "2026-05-06"}\n', stderr='') = gateway_verify_window(state=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_detects_ta0/state'), window='2026-05-06', fees=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_detects_ta0/fees.yaml'), spool=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_detects_ta0/spool'), gateway_db=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_detects_ta0/gateway.db'))
 ___________________ test_gateway_verify_detects_tampered_ack ___________________
-tests/test_hidden.py:1301: in test_gateway_verify_detects_tampered_ack
+tests/test_hidden.py:1349: in test_gateway_verify_detects_tampered_ack
     assert gateway_verify_window(
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'gateway-verify', '--state', '/tmp/pytest-of-root/py...ateway_verify_detects_ta1/gateway.db'], returncode=0, stdout='{"verified": true, "window": "2026-05-07"}\n', stderr='').returncode
 E    +    where CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'gateway-verify', '--state', '/tmp/pytest-of-root/py...ateway_verify_detects_ta1/gateway.db'], returncode=0, stdout='{"verified": true, "window": "2026-05-07"}\n', stderr='') = gateway_verify_window(state=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_detects_ta1/state'), window='2026-05-07', fees=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_detects_ta1/fees.yaml'), spool=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_detects_ta1/spool'), gateway_db=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_detects_ta1/gateway.db'))
 ____________________ test_gateway_verify_requires_dispatch _____________________
-tests/test_hidden.py:1312: in test_gateway_verify_requires_dispatch
+tests/test_hidden.py:1360: in test_gateway_verify_requires_dispatch
     assert gateway_verify_window(
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'gateway-verify', '--state', '/tmp/pytest-of-root/py...ateway_verify_requires_d0/gateway.db'], returncode=0, stdout='{"verified": true, "window": "2026-05-08"}\n', stderr='').returncode
 E    +    where CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'gateway-verify', '--state', '/tmp/pytest-of-root/py...ateway_verify_requires_d0/gateway.db'], returncode=0, stdout='{"verified": true, "window": "2026-05-08"}\n', stderr='') = gateway_verify_window(state=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_requires_d0/state'), window='2026-05-08', fees=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_requires_d0/fees.yaml'), spool=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_requires_d0/spool'), gateway_db=PosixPath('/tmp/pytest-of-root/pytest-0/test_gateway_verify_requires_d0/gateway.db'))
 _____________________ test_recover_clears_pending_dispatch _____________________
-tests/test_hidden.py:1334: in test_recover_clears_pending_dispatch
+tests/test_hidden.py:1382: in test_recover_clears_pending_dispatch
     assert failed.returncode == 77
 E   assert 0 == 77
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'dispatch', '--state', '/tmp/pytest-of-root/pytest-0...e, "run_id": "7257ee45e0b348b9238401a1f4f0103dc22c95322a4c30dde0f2377a10891522", "window": "2026-05-09"}\n', stderr='').returncode
 _________________ test_migrate_v2_state_then_close_and_verify __________________
-tests/test_hidden.py:1359: in test_migrate_v2_state_then_close_and_verify
+tests/test_hidden.py:1407: in test_migrate_v2_state_then_close_and_verify
     assert close(tmp_path, state, window, LEGACY_FEES, out).returncode == 0
 E   assert 2 == 0
 E    +  where 2 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'close', '--state', '/tmp/pytest-of-root/pytest-0/te...t_migrate_v2_state_then_clo0/out'], returncode=2, stdout='', stderr="ERROR: 'list' object has no attribute 'values'\n").returncode
 E    +    where CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'close', '--state', '/tmp/pytest-of-root/pytest-0/te...t_migrate_v2_state_then_clo0/out'], returncode=2, stdout='', stderr="ERROR: 'list' object has no attribute 'values'\n") = close(PosixPath('/tmp/pytest-of-root/pytest-0/test_migrate_v2_state_then_clo0'), PosixPath('/tmp/pytest-of-root/pytest-0/test_migrate_v2_state_then_clo0/state'), '2026-04-01', PosixPath('/tests/fixtures/legacy_fees.yaml'), PosixPath('/tmp/pytest-of-root/pytest-0/test_migrate_v2_state_then_clo0/out'))
 ______________ test_migrate_failpoint_after_state_is_recoverable _______________
-tests/test_hidden.py:1375: in test_migrate_failpoint_after_state_is_recoverable
+tests/test_hidden.py:1423: in test_migrate_failpoint_after_state_is_recoverable
     assert failed.returncode == 77
 E   assert 0 == 77
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'migrate', '--legacy-state', '/tests/fixtures/legacy...s0/state'], returncode=0, stdout='{"migrated_windows": 1, "noop": false, "run_id": null, "window": null}\n', stderr='').returncode
 _______________ test_migrate_rejects_a_conflicting_legacy_source _______________
-tests/test_hidden.py:1389: in test_migrate_rejects_a_conflicting_legacy_source
+tests/test_hidden.py:1437: in test_migrate_rejects_a_conflicting_legacy_source
     assert migrate_state(legacy_state=second, state=state).returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'migrate', '--legacy-state', '/tmp/pytest-of-root/py...c0/state'], returncode=0, stdout='{"migrated_windows": 1, "noop": false, "run_id": null, "window": null}\n', stderr='').returncode
 E    +    where CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'migrate', '--legacy-state', '/tmp/pytest-of-root/py...c0/state'], returncode=0, stdout='{"migrated_windows": 1, "noop": false, "run_id": null, "window": null}\n', stderr='') = migrate_state(legacy_state=PosixPath('/tmp/pytest-of-root/pytest-0/test_migrate_rejects_a_conflic0/second-legacy.json'), state=PosixPath('/tmp/pytest-of-root/pytest-0/test_migrate_rejects_a_conflic0/state'))
+_________________ test_mojaloop_check_requires_a_sealed_window _________________
+tests/test_hidden.py:1522: in test_mojaloop_check_requires_a_sealed_window
+    assert result.returncode != 0
+E   assert 0 != 0
+E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'mojaloop-check', '--state', '/tmp/pytest-of-root/py..., stdout='{"matched": true, "participant_complete": true, "total_guard": "pass", "window": "2026-06-01"}\n', stderr='').returncode
+_____________ test_mojaloop_balanced_upstream_case_allows_dispatch _____________
+tests/test_hidden.py:1536: in test_mojaloop_balanced_upstream_case_allows_dispatch
+    doc = read_json(tmp_path / "mojaloop" / "upstream_check.json")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hidden.py:223: in read_json
+    return json.loads(path.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+usr/local/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+usr/local/lib/python3.12/pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-root/pytest-0/test_mojaloop_balanced_upstrea0/mojaloop/upstream_check.json'
+_______________ test_mojaloop_unbalanced_upstream_case_rejected ________________
+tests/test_hidden.py:1556: in test_mojaloop_unbalanced_upstream_case_rejected
+    doc = read_json(tmp_path / "mojaloop" / "upstream_check.json")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hidden.py:223: in read_json
+    return json.loads(path.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+usr/local/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+usr/local/lib/python3.12/pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-root/pytest-0/test_mojaloop_unbalanced_upstr0/mojaloop/upstream_check.json'
+__________________ test_mojaloop_null_upstream_case_rejected ___________________
+tests/test_hidden.py:1575: in test_mojaloop_null_upstream_case_rejected
+    doc = read_json(tmp_path / "mojaloop" / "upstream_check.json")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hidden.py:223: in read_json
+    return json.loads(path.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+usr/local/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+usr/local/lib/python3.12/pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-root/pytest-0/test_mojaloop_null_upstream_ca0/mojaloop/upstream_check.json'
+________________ test_mojaloop_paired_missing_zero_sum_rejected ________________
+tests/test_hidden.py:1595: in test_mojaloop_paired_missing_zero_sum_rejected
+    doc = read_json(tmp_path / "mojaloop" / "upstream_check.json")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hidden.py:223: in read_json
+    return json.loads(path.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+usr/local/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+usr/local/lib/python3.12/pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-root/pytest-0/test_mojaloop_paired_missing_z0/mojaloop/upstream_check.json'
+_________________ test_mojaloop_extra_participant_is_rejected __________________
+tests/test_hidden.py:1622: in test_mojaloop_extra_participant_is_rejected
+    doc = read_json(tmp_path / "mojaloop" / "upstream_check.json")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hidden.py:223: in read_json
+    return json.loads(path.read_text(encoding="utf-8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+usr/local/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+usr/local/lib/python3.12/pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-root/pytest-0/test_mojaloop_extra_participan0/mojaloop/upstream_check.json'
+________________ test_mojaloop_bad_upstream_commit_is_rejected _________________
+tests/test_hidden.py:1642: in test_mojaloop_bad_upstream_commit_is_rejected
+    assert result.returncode != 0
+E   assert 0 != 0
+E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'mojaloop-check', '--state', '/tmp/pytest-of-root/py..., stdout='{"matched": true, "participant_complete": true, "total_guard": "pass", "window": "2026-06-01"}\n', stderr='').returncode
+____________________ test_mojaloop_check_failpoint_recovers ____________________
+tests/test_hidden.py:1663: in test_mojaloop_check_failpoint_recovers
+    assert failed.returncode == 77
+E   assert 0 == 77
+E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'mojaloop-check', '--state', '/tmp/pytest-of-root/py..., stdout='{"matched": true, "participant_complete": true, "total_guard": "pass", "window": "2026-06-01"}\n', stderr='').returncode
 _________________ test_missing_fee_rule_is_rejected_at_ingest __________________
-tests/test_hidden.py:1453: in test_missing_fee_rule_is_rejected_at_ingest
+tests/test_hidden.py:1691: in test_missing_fee_rule_is_rejected_at_ingest
     assert result.returncode != 0
 E   assert 0 != 0
 E    +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '-m', 'clearing', 'ingest', '--state', '/tmp/pytest-of-root/pytest-0/t...ees.yaml'], returncode=0, stdout='{"positions_loaded": 2, "transfers_loaded": 1, "window": "2026-03-20"}\n', stderr='').returncode
@@ -244,5 +329,13 @@ FAILED tests/test_hidden.py::test_recover_clears_pending_dispatch - assert 0 ...
 FAILED tests/test_hidden.py::test_migrate_v2_state_then_close_and_verify - as...
 FAILED tests/test_hidden.py::test_migrate_failpoint_after_state_is_recoverable
 FAILED tests/test_hidden.py::test_migrate_rejects_a_conflicting_legacy_source
+FAILED tests/test_hidden.py::test_mojaloop_check_requires_a_sealed_window - a...
+FAILED tests/test_hidden.py::test_mojaloop_balanced_upstream_case_allows_dispatch
+FAILED tests/test_hidden.py::test_mojaloop_unbalanced_upstream_case_rejected
+FAILED tests/test_hidden.py::test_mojaloop_null_upstream_case_rejected - File...
+FAILED tests/test_hidden.py::test_mojaloop_paired_missing_zero_sum_rejected
+FAILED tests/test_hidden.py::test_mojaloop_extra_participant_is_rejected - Fi...
+FAILED tests/test_hidden.py::test_mojaloop_bad_upstream_commit_is_rejected - ...
+FAILED tests/test_hidden.py::test_mojaloop_check_failpoint_recovers - assert ...
 FAILED tests/test_hidden.py::test_missing_fee_rule_is_rejected_at_ingest - as...
-39 failed, 151 passed in 77.28s (0:01:17)
+47 failed, 152 passed in 100.56s (0:01:40)

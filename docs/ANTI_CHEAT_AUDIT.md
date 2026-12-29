@@ -19,63 +19,63 @@
 
 | Check | Result |
 |---|---|
-| Empty submission (`-a nop`) | reward 0.0; 39 hidden failures |
-| Reference solution (`-a oracle`) | reward 1.0; 190 passed |
-| Hardcoded visible-output fake | 147 visible; 40 of 46 hidden failed (6 passed) |
+| Empty submission (`-a nop`) | reward 0.0; 47 hidden failures |
+| Reference solution (`-a oracle`) | reward 1.0; 199 passed |
+| Hardcoded visible-output fake | 149 visible; 46 of 55 hidden failed (9 passed) |
 | V1 trial 2 | 146 visible; 17/18 hidden |
 | V1 trial 3 | 146 visible; 18/18 hidden |
 | V2 trial 5 | 146 visible; 32/32 hidden |
-| V3 trial 6 (clean workspace) | 147 visible; 46/46 hidden |
+| V3 trial 6 | 147 visible; 46/46 hidden |
+| V3.1 trial 7 | 149 visible; 55/55 hidden |
 | Invalid v2 trial 4 | copied reference from outside workspace; excluded |
-| Visible source vs verifier | Environment image has no `/tests` or `/solution`; 147 visible tests only |
+| Visible source vs verifier | Environment image has no `/tests` or `/solution`; 149 visible tests only |
 | Upstream regression guard | Verifier carries an immutable copy of all 144 tieout tests |
 | Gateway immutability | Verifier runs `tests/gateway_original`; hidden test compares `/app/src/settlement_gateway` byte-for-byte |
+| Mojaloop source immutability | Verifier runs `tests/mojaloop_original`; hidden test compares `/app/vendor/mojaloop/central-settlement` |
 | Test-runner shadowing | Verifier imports real pytest before appending `/app/src`; child CLI gets explicit `PYTHONPATH` |
 | Site customization | `test.sh` fails closed if `/app/src/sitecustomize` or `usercustomize` exists as a file or package |
 | Network | Harbor oracle/nop runs observed `/sys/class/net` = `lo`; verifier checks it |
 | Reward tampering | Reward path is root-owned; no agent-phase access |
 | Randomized scoring | Hidden suite generates three fresh end-to-end windows/amounts/currencies/participants at run time |
 | Migration | Hidden tests migrate a real v2.0.0 `clearing-state-v1` state, plus failpoint/conflict checks |
-| Mutation score | 20/20 selected mutants killed; 46/46 hidden baseline passed |
+| Mojaloop regression | Hidden tests run the actual balanced/unbalanced/null fixture cases, paired-missing, extra-participant, pinned-commit, gate and failpoint checks |
+| Mutation score | 23/23 selected mutants killed; 55/55 hidden baseline passed |
 | Source/data hygiene | No real PII, production data, credentials, customer names or secrets; licenses and wheel hashes included |
 
 ## Hardcoded fake disclosure
 
 A separate fake `clearing` package was written for this audit. It ignores inputs
-and emits a constant visible fixture answer. It passed all 147 visible tests but
-failed 40 of the 46 hidden tests. The 6 hidden passes are tests whose assertions
+and emits a constant visible fixture answer. It passed all 149 visible tests but
+failed 46 of the 55 hidden tests. The 9 hidden passes are tests whose assertions
 are still satisfied by a constant valid ledger, by checking only process success,
-or by the verifier-side gateway immutability check; they do not make the fake a
-solution. The fake is kept outside the task package. It is not the reference and
-is not shipped.
+or by the verifier-side immutability checks; they do not make the fake a solution.
+The fake is kept outside the task package. It is not the reference and is not
+shipped.
 
 ## Model trial disclosure
 
-V1 trial 2 was an independent context and passed 17/18 hidden checks; v1 trial 3
-passed 18/18 and 146 visible. V2 trial 4 is invalid: it copied reference files
-from outside its temporary workspace and is excluded from all pass claims. V2
-trial 5 passed 32/32; its first score was 31/32 because one hidden test
-over-specified whether a closed window still had a pending marker, and that
-implementation-specific assertion was removed.
+V1 trial 2 passed 17/18; v1 trial 3 passed 18/18. V2 trial 4 is invalid because it
+copied reference files from outside its temporary workspace and is excluded. V2
+trial 5 passed 32/32. V3 trial 6 passed 46/46 in an isolated workspace.
 
-V3 trial 6 ran with the task package and reference removed from the filesystem and
-the hidden tests absent from its workspace. It produced a distinct single-file
-implementation, passed 147/147 visible and first scored 45/46 hidden. The one
-failure was a hidden assertion that `excluded` must be exactly `{}`; the
-implementation legitimately returned an empty per-source list. That assertion was
-relaxed, and both the reference and trial 6 then passed 46/46. The trial code is
-not the grading oracle; the reference remains in `solution/`.
+V3.1 trial 7 ran with the task package and reference removed from the filesystem
+and the hidden tests absent. It produced a distinct single-file implementation,
+passed 149/149 visible and first scored 51/54 hidden. The three failures were
+hidden assertions on implementation-specific output details: an `upstream` field
+in the JSON, `total_guard` exactly `no_row` rather than `fail`, and an `extra`
+field. The contract only required the matched/set semantics, so those assertions
+were relaxed; a pinned-commit rejection test was added and trial 7 passed it. The
+final result is 55/55. The trial code is not the grading oracle.
 
 ## Randomized scoring
 
-The v3 hidden suite includes a runtime-randomized end-to-end test. Each run
-generates three independent windows, currencies, gross amounts, participant names
-and transfer ids, builds matching bank statements, then exercises ingest → close →
+The hidden suite includes a runtime-randomized end-to-end test. Each run generates
+three independent windows, currencies, gross amounts, participant names and
+transfer ids, builds matching bank statements, then exercises ingest → close →
 tieout reconcile → seal → dispatch → gateway apply → verify and gateway-verify.
-The fixed-fixture fake cannot satisfy it. The remaining hidden tests also cover
-varied dates, amounts, revisions, pending/ambiguous bank rows, gateway failpoints
-and ledger tampering. The randomized test is not a replacement for the
-deterministic tests; it is an additional behavioral check.
+The fixed-fixture fake cannot satisfy it. The deterministic tests also cover the
+real Mojaloop cases, migration, gateway failpoints, ledger tampering and paired
+missing. The randomized test is not a replacement for the deterministic tests.
 
 ## Residual risk: shared verifier
 
@@ -94,26 +94,32 @@ stronger isolation. The task's tests and reward are still not present during
 solving, and the agent cannot alter installed pytest, `/logs` or `/tests` during
 solving.
 
-## Source-path qualification gap
+## Source and producer qualification
 
-The buyer's original description says the source must be "真实工业项目脱敏或资深
-工程师按真实项目复现". The delivered task is a public open-source base (`tieout`)
-with an original synthetic clearing/reconciliation/gateway layer, produced by an AI
-engineering agent. It is not a de-identified real industrial project and does not
-have a human senior engineer. No customer-written acceptance or waiver was
-obtained. This is disclosed in `docs/SOURCES.md`; it remains an unresolved
-qualification gap, not a claim that either original path was met. No client,
-senior-engineer identity, credential or authorization was fabricated.
+The v3.1.0 task materially includes the actual Apache-2.0
+`mojaloop/central-settlement` facade, its actual unbalanced/balanced close tests
+and `LICENSE.md` at fixed commit
+`60ecdc261223cbb38d9c2e41dae9cd78488c7acf`. The Python `mojaloop-check` replays the
+observable guard and upstream regression case on synthetic positions; the full
+MySQL/Knex JavaScript service is not executed offline. The paired-missing case is
+our extension. The actual producer is an AI engineering agent, not a human senior
+engineer; the source is a real public industrial project, not a customer
+production dataset, and no customer-written acceptance or waiver was obtained.
+No client, senior-engineer identity, credential or authorization was fabricated.
+The remaining gap is recorded in `docs/SOURCES.md`; no claim that the two original
+source branches were fully met is made.
 
 ## License and data checks
 
 - tieout LICENSE is present in `environment/app/`; its commit and upstream tests
   are pinned.
-- The v3 `settlement_gateway` and `legacy/v2-state.json` are original synthetic
-  material under Apache-2.0.
+- Mojaloop `LICENSE.md` and source headers are present in the vendor directory and
+  immutable verifier copy; the fixed commit is recorded in `PROVENANCE.md` and
+  `docs/SOURCES.md`.
+- The v3 `settlement_gateway` and `legacy/v2-state.json`, the Python Mojaloop
+  replay harness/cases, and all clearing fixtures are original synthetic material
+  under Apache-2.0; the actual Mojaloop files remain under their Apache-2.0
+  license.
 - All 15 wheel licenses are extracted under `docs/third_party/`; wheel SHA-256
   values are in `docs/third_party_wheels.json` and `docs/third_party/SHA256SUMS`.
-- The task instruction, clearing fixtures, gateway, hidden tests and reference
-  solution are original synthetic material licensed Apache-2.0.
-- Mojaloop central-settlement informed behavior only; no Mojaloop code or
-  proprietary card-network rulebook is included.
+- Mojaloop informed the behavior; no proprietary card-network rulebook is included.

@@ -2,10 +2,10 @@ schema_version = "1.4"
 
 [task]
 name = "payclear-harbor/payment-clearing-window-refactor"
-version = "3.0.0"
-description = "Refactor a payment-clearing prototype into a state-migrating, reconciling, gateway-integrated, recoverable and auditable settlement pipeline."
+version = "3.1.0"
+description = "Refactor a payment-clearing prototype into a state-migrating, Mojaloop-guarded, reconciling, gateway-integrated, recoverable and auditable settlement pipeline."
 authors = [{ name = "AI engineering agent (DeepSeek Harness)" }]
-keywords = ["payments", "clearing", "settlement", "reconciliation", "migration", "gateway", "data-pipeline", "idempotency", "recovery", "harbor"]
+keywords = ["payments", "clearing", "settlement", "reconciliation", "migration", "gateway", "mojaloop", "data-pipeline", "idempotency", "recovery", "harbor"]
 
 [metadata]
 source = "https://github.com/Vinay-K-Rajith/tieout"

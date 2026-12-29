@@ -1,39 +1,45 @@
 {
-  "extracted_at": "2026-12-29T21:45:00+08:00",
-  "production_v1_through_turn3": {
-    "messages": 245,
-    "last_message": "2026-12-29T15:56:47.161000+08:00",
-    "inputTokens": 1032296,
-    "outputTokens": 253422,
-    "cacheReadTokens": 97292160,
-    "totalTokens": 98577878
+  "extracted_at": "2026-12-30T02:00:00+08:00",
+  "production_total_turns3_11": {
+    "messages": 815,
+    "inputTokens": 3391228,
+    "outputTokens": 884158,
+    "cacheReadTokens": 419722240,
+    "totalTokens": 423997626
   },
-  "v2_continuation": {
-    "messages": 293,
-    "inputTokens": 1893533,
-    "outputTokens": 321636,
-    "cacheReadTokens": 168169088,
-    "totalTokens": 170384257
-  },
-  "v3_continuation": {
-    "messages": 125,
-    "inputTokens": 216113,
-    "outputTokens": 151698,
-    "cacheReadTokens": 55765248,
-    "totalTokens": 56133059
-  },
-  "production_total_turns3_9": {
-    "messages": 663,
-    "inputTokens": 3141942,
-    "outputTokens": 726756,
-    "cacheReadTokens": 321226496,
-    "totalTokens": 325095194
+  "phases": {
+    "v1_through_2026-12-29T15:56": {
+      "messages": 245,
+      "inputTokens": 1032296,
+      "outputTokens": 253422,
+      "cacheReadTokens": 97292160,
+      "totalTokens": 98577878
+    },
+    "v2_continuation": {
+      "messages": 293,
+      "inputTokens": 1893533,
+      "outputTokens": 321636,
+      "cacheReadTokens": 168169088,
+      "totalTokens": 170384257
+    },
+    "v3_continuation": {
+      "messages": 178,
+      "inputTokens": 286280,
+      "outputTokens": 207692,
+      "cacheReadTokens": 86474752,
+      "totalTokens": 87982059
+    },
+    "v3_1_continuation": {
+      "messages": 99,
+      "inputTokens": 179119,
+      "outputTokens": 109408,
+      "cacheReadTokens": 68841728,
+      "totalTokens": 69130255
+    }
   },
   "trials": {
     "v1_attempt_1_infrastructure_failure": {
       "messages": 6,
-      "start": "2026-12-29T15:03:44.741000+08:00",
-      "end": "2026-12-29T15:08:13.093000+08:00",
       "inputTokens": 26527,
       "outputTokens": 1044,
       "cacheReadTokens": 228352,
@@ -41,8 +47,6 @@
     },
     "v1_attempt_2": {
       "messages": 20,
-      "start": "2026-12-29T15:20:46.575000+08:00",
-      "end": "2026-12-29T15:31:13.835000+08:00",
       "inputTokens": 18858,
       "outputTokens": 74555,
       "cacheReadTokens": 1739008,
@@ -51,8 +55,6 @@
     },
     "v1_attempt_3": {
       "messages": 25,
-      "start": "2026-12-29T15:38:19.586000+08:00",
-      "end": "2026-12-29T15:53:35.809000+08:00",
       "inputTokens": 424086,
       "outputTokens": 88032,
       "cacheReadTokens": 3118208,
@@ -60,15 +62,11 @@
       "hidden": "18/18"
     },
     "v2_attempt_4_invalid": {
-      "start": "2026-12-29T17:12:00+08:00",
-      "end": "2026-12-29T17:22:00+08:00",
       "valid": false,
       "reason": "copied reference files from outside the trial workspace"
     },
     "v2_attempt_5": {
       "messages": 40,
-      "start": "2026-12-29T17:27:55.498000+08:00",
-      "end": "2026-12-29T17:46:03.319000+08:00",
       "inputTokens": 61523,
       "outputTokens": 132383,
       "cacheReadTokens": 5276672,
@@ -78,15 +76,24 @@
     },
     "v3_attempt_6": {
       "messages": 39,
-      "start": "2026-12-29T20:55:00.595000+08:00",
-      "end": "2026-12-29T21:15:48.259000+08:00",
       "inputTokens": 234860,
       "outputTokens": 123175,
       "cacheReadTokens": 5356288,
       "totalTokens": 5714323,
       "visible": "147/147",
-      "hidden": "46/46",
-      "first_hidden": "45/46 before removing the over-specific empty excluded-object assertion"
+      "hidden": "46/46"
+    },
+    "v3_1_attempt_7": {
+      "messages": 61,
+      "start": "2026-12-30T00:45:02.355000+08:00",
+      "end": "2026-12-30T01:13:55.224000+08:00",
+      "inputTokens": 103308,
+      "outputTokens": 162321,
+      "cacheReadTokens": 11659008,
+      "totalTokens": 11924637,
+      "visible": "149/149",
+      "hidden": "55/55",
+      "first_hidden": "51/54 before relaxing implementation-specific output checks; a pinned-commit test was then added"
     }
   },
   "wall_time": {
@@ -94,12 +101,10 @@
     "nop_v2b_seconds": 76,
     "oracle_v3b_seconds": 168,
     "nop_v3b_seconds": 132,
-    "reference_hidden_v3_seconds": 311.91,
-    "v2_trial_seconds": 1088,
-    "v3_trial_seconds": 1248,
-    "v2_mutation_seconds": 2520,
-    "v2_mutation_killed": "15/15",
-    "v3_mutation_seconds": 3240,
-    "v3_mutation_killed": "20/20"
+    "oracle_v31_seconds": 201,
+    "nop_v31_seconds": 165,
+    "reference_hidden_v31_seconds": 383.68,
+    "v3_1_trial_seconds": 1733,
+    "v3_1_mutation_killed": "23/23"
   }
 }

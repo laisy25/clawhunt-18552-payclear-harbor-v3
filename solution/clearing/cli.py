@@ -8,7 +8,7 @@ import sys
 from collections.abc import Sequence
 
 from . import __version__
-from .engine import close, dispatch, gateway_verify, ingest, migrate, reconcile, recover, seal, verify
+from .engine import close, dispatch, gateway_verify, ingest, migrate, mojaloop_check, reconcile, recover, seal, verify
 from .errors import ClearingError
 
 
@@ -88,6 +88,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     migrate_parser.add_argument("--legacy-state", required=True)
     migrate_parser.add_argument("--state", required=True)
+
+    mojaloop_parser = subparsers.add_parser(
+        "mojaloop-check",
+        help="replay the Mojaloop window-balance guard and participant-completeness check",
+    )
+    mojaloop_parser.add_argument("--state", required=True)
+    mojaloop_parser.add_argument("--window", required=True)
+    mojaloop_parser.add_argument("--fees", required=True)
+    mojaloop_parser.add_argument("--snapshot", required=True)
+    mojaloop_parser.add_argument("--out", required=True)
     return parser
 
 
@@ -151,6 +161,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                 legacy_state_path=args.legacy_state,
                 state_dir=args.state,
             )
+        elif args.command == "mojaloop-check":
+            result = mojaloop_check(
+                state_dir=args.state,
+                window=args.window,
+                fees_path=args.fees,
+                snapshot_path=args.snapshot,
+                out_dir=args.out,
+            )
         else:
             result = recover(state_dir=args.state)
     except ClearingError as exc:
@@ -164,6 +182,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "cleared_pending": result.get("cleared_pending"),
         "batch_id": result.get("batch_id"),
         "migrated_windows": result.get("migrated_windows"),
+        "matched": result.get("matched"),
+        "total_guard": result.get("total_guard"),
+        "participant_complete": result.get("participant_complete"),
+        "snapshot_sha256": result.get("snapshot_sha256"),
     }
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
     return 0

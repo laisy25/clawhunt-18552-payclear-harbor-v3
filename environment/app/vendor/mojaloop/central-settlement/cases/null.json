@@ -1,0 +1,17 @@
+{
+  "protocol": "mojaloop-window-content-v1",
+  "window": "2026-06-01",
+  "upstream": {
+    "project": "mojaloop/central-settlement",
+    "version": "17.5.0",
+    "commit": "60ecdc261223cbb38d9c2e41dae9cd78488c7acf",
+    "source_file": "src/models/settlementWindow/facade.js",
+    "source_lines": "301-309",
+    "test_file": "test/unit/models/settlementWindow/facade.test.js",
+    "test_name": "no upstream null test; the facade null branch is exercised by the task's synthetic case",
+    "test_line": null,
+    "mock_balanced": null
+  },
+  "aggregation_returned_no_row": true,
+  "positions": []
+}

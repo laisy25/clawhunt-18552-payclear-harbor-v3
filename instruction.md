@@ -9,9 +9,11 @@ uses floating-point fees, does not account for orphan rows, and is not atomic.
 Your job is to refactor the `clearing` package into an incremental, idempotent,
 auditable settlement-window pipeline that also reconciles settled windows against
 a bank statement, seals audited windows, verifies a replay, recovers from a
-mid-close crash, migrates the v2.0.0 production state, and hands sealed windows to
-a provided downstream settlement gateway, while preserving all of tieout's
-behaviour. Do not change tieout or the provided gateway. The network is unavailable.
+mid-close crash, migrates the v2.0.0 production state, replays the real Mojaloop
+settlement-window balance guard, and hands sealed windows to a provided downstream
+settlement gateway, while preserving all of tieout's behaviour. Do not change
+tieout, the provided gateway or the vendored Mojaloop snapshot. The network is
+unavailable.
 
 `src` is on `PYTHONPATH`, so the package is importable without installing it.
 Run from `/app`:
@@ -77,6 +79,13 @@ python -m clearing gateway-verify \
   --fees fees.yaml \
   --spool SPOOL_DIR \
   --gateway-db GATEWAY.db
+
+python -m clearing mojaloop-check \
+  --state STATE_DIR \
+  --window YYYY-MM-DD \
+  --fees fees.yaml \
+  --snapshot SNAPSHOT.json \
+  --out OUT_DIR
 ```
 
 `ingest` validates and stages a batch. `close` validates the whole window, computes
@@ -85,10 +94,12 @@ marks the window closed. `reconcile` matches the settled net positions against a
 ISO 20022 bank statement, `seal` marks a fully matched window immutable, `verify`
 replays the stored settlement and checks the previously written outputs, `recover`
 clears durable markers left by an interrupted close/dispatch/migration, `migrate`
-upgrades a v2.0.0 state, and `dispatch`/`gateway-verify` integrate the sealed
-window with the provided downstream settlement gateway. `STATE_DIR` is an
-implementation detail; callers treat it as opaque. The requested `--out` directory
-receives exactly the files described below.
+upgrades a v2.0.0 state, `mojaloop-check` replays the real upstream Mojaloop
+window-balance guard and participant-completeness check, and `dispatch`/
+`gateway-verify` integrate the sealed window with the provided downstream
+settlement gateway. `STATE_DIR` is an implementation detail; callers treat it as
+opaque. The requested `--out` directory receives exactly the files described
+below.
 
 Exit code `0` means success. Invalid data or a bad fee schedule exits non-zero with
 a message on stderr. An illegal state transition (for example, a new file for a
@@ -121,13 +132,87 @@ open (staged) ──close──> closed (settled) ──reconcile(matched)──
 - A correction for a sealed (or merely closed) window is submitted under the next
   open window, exactly like any other cross-window correction.
 - `verify` may run on any closed window. It never changes state.
-- `dispatch` requires a sealed window. It writes the sealed settlement batch to the
-  gateway outbox; it does not mark the window applied.
+- `mojaloop-check` requires a sealed window and records whether the upstream
+  Mojaloop window-content guard and participant completeness match the sealed
+  positions. A recorded unmatched check blocks `dispatch`.
+- `dispatch` requires a sealed window with no unmatched upstream check. It writes
+  the sealed settlement batch to the gateway outbox; it does not mark the window
+  applied.
 - `gateway-verify` requires a sealed, dispatched window and a gateway
   acknowledgement/ledger; it never changes state.
 - `recover` may run at any time and never closes a window by itself.
 
 Invalid transitions must fail closed and leave state unchanged.
+
+## Real Mojaloop window-content check
+
+`/app/vendor/mojaloop/central-settlement/` contains the unmodified Apache-2.0
+`mojaloop/central-settlement` files at fixed commit
+`60ecdc261223cbb38d9c2e41dae9cd78488c7acf`:
+
+- `src/models/settlementWindow/facade.js`: the actual settlement-window facade.
+  Its close path sums the window's `participantPositionChange` amounts and rejects
+  before aggregation when `ledgerTotal.balanced == null` or is non-zero;
+- `test/unit/models/settlementWindow/facade.test.js`: the actual unbalanced and
+  balanced close regression cases;
+- `LICENSE.md`, `package.json` and `PROVENANCE.md`.
+
+The full JavaScript facade needs a MySQL/Knex service and Mojaloop runtime
+packages that are not in this offline Python image. The task replays the
+**observable upstream guard and regression case** in `mojaloop-check`; it does not
+pretend to run the whole Mojaloop service.
+
+`mojaloop-check` accepts a JSON snapshot:
+
+```json
+{
+  "protocol": "mojaloop-window-content-v1",
+  "window": "2026-06-01",
+  "upstream": {
+    "project": "mojaloop/central-settlement",
+    "version": "17.5.0",
+    "commit": "60ecdc261223cbb38d9c2e41dae9cd78488c7acf",
+    "source_file": "src/models/settlementWindow/facade.js",
+    "source_lines": "301-309",
+    "test_file": "test/unit/models/settlementWindow/facade.test.js",
+    "test_line": 821,
+    "mock_balanced": 1
+  },
+  "aggregation_returned_no_row": false,
+  "positions": [
+    {"currency": "USD", "participant": "PAYER-A", "net_minor": -10000},
+    {"currency": "USD", "participant": "PAYEE-B", "net_minor": 10000}
+  ]
+}
+```
+
+The command must:
+
+1. require a sealed window and the same fee digest as ingest;
+2. validate the snapshot's protocol, window and pinned upstream project/commit;
+3. compute the sealed window's non-zero net positions;
+4. apply the upstream guard: `aggregation_returned_no_row` is a failure, and every
+   currency must total exactly zero; reject an unbalanced case before treating it
+   as complete;
+5. compare the snapshot's non-zero positions with the sealed non-zero positions
+   **as a set**; any missing or extra participant makes `participant_complete`
+   false, even when the overall total is still zero;
+6. write `OUT/upstream_check.json` and record the check in state, with `matched`
+   true only when both the total guard passes and the participant set is complete;
+7. block `dispatch` while the recorded check is unmatched. Re-running the check
+   with a corrected synthetic snapshot may replace it.
+
+The paired-missing case is the reason for the set check: removing two participants
+whose amounts are exact opposites leaves a zero total, so the upstream total-only
+guard alone would not prove that the window content is complete. This extension is
+ours; the upstream files do not contain that extra check. A balanced snapshot
+passes; the upstream unbalanced (`balanced: 1`) and null (`balanced: null`) cases
+fail. The hidden suite uses the fixed upstream cases and the paired-missing and
+extra-participant cases.
+
+The vendored Mojaloop files are immutable. The verifier runs an immutable copy and
+compares `/app/vendor/mojaloop/central-settlement` to it. Do not modify the
+snapshot; all task data are synthetic.
 
 ## Legacy v2.0.0 state migration
 
@@ -462,6 +547,10 @@ following test-only environment variable must be honored exactly:
   committed dispatch marker is recorded, before the audit log is appended.
 - `CLEARING_FAILPOINT=migrate_after_state`: exit with code `77` after the v3 state
   is written, before the migration audit entry is appended.
+- `CLEARING_FAILPOINT=mojaloop_after_output`: exit with code `77` after the
+  upstream-check JSON is written, before the committed check record is stored.
+- `CLEARING_FAILPOINT=mojaloop_after_state`: exit with code `77` after the check
+  record is stored, before the audit entry is appended.
 
 When the variable is unset, normal operation is unchanged. A process killed at any
 boundary must leave state that `recover` can clean up. `recover` must:
@@ -613,6 +702,8 @@ identical closes. They are audit data, not part of the deterministic comparison.
 * Do not modify `settlement_gateway` or its protocol. The verifier runs an immutable
   copy and checks the delivered gateway files. The gateway is a separate system,
   not part of `clearing`.
+* Do not modify the vendored Mojaloop source or its upstream cases. The verifier
+  keeps an immutable copy and compares it with the delivered snapshot.
 * Use tieout's real reconciliation API/connectors for `reconcile`; do not replace
   the task with a private one-to-one matcher.
 * Implement the `CLEARING_FAILPOINT` close, dispatch and migration boundaries

@@ -1004,6 +1004,15 @@ def recover(*, state_dir: str | Path) -> dict[str, Any]:
                     temp.unlink(missing_ok=True)
             ws["pending_dispatch"] = None
             window_changed = True
+        pending_upstream = ws.get("pending_upstream")
+        if isinstance(pending_upstream, dict):
+            out_value = pending_upstream.get("out")
+            if isinstance(out_value, str):
+                out_path = Path(out_value)
+                for temp in out_path.parent.glob(f".{out_path.name}.*.tmp"):
+                    temp.unlink(missing_ok=True)
+            ws["pending_upstream"] = None
+            window_changed = True
         if window_changed:
             cleared.append(window)
             changed = True
@@ -1103,6 +1112,11 @@ def dispatch(
         raise StateError(f"window {window} is not closed")
     if not ws.get("sealed"):
         raise StateError(f"window {window} must be sealed before gateway dispatch")
+    upstream = ws.get("upstream_check")
+    if isinstance(upstream, dict) and not upstream.get("matched"):
+        raise StateError(
+            f"window {window} has an unmatched Mojaloop upstream check; gateway dispatch is blocked"
+        )
     if ws.get("run_id") is None:
         raise StateError(f"window {window} has no settlement run")
     result = _compute(state, window, fees)
@@ -1252,6 +1266,185 @@ def gateway_verify(
     }
 
 
+MOJALOOP_COMMIT = "60ecdc261223cbb38d9c2e41dae9cd78488c7acf"
+
+
+def _mojaloop_expected_positions(result: dict[str, Any]) -> list[dict[str, Any]]:
+    return sorted(
+        [
+            {
+                "currency": item["currency"],
+                "participant": item["participant"],
+                "net_minor": item["net_minor"],
+            }
+            for item in result["positions"]["positions"]
+            if item["net_minor"] != 0
+        ],
+        key=lambda item: (item["currency"], item["participant"]),
+    )
+
+
+def mojaloop_check(
+    *,
+    state_dir: str | Path,
+    window: str,
+    fees_path: str | Path,
+    snapshot_path: str | Path,
+    out_dir: str | Path,
+) -> dict[str, Any]:
+    window = parse_window(window)
+    fees = load_fees(fees_path)
+    state = read_state(state_dir)
+    ws = state["windows"].get(window)
+    if ws is None:
+        raise StateError(f"window {window} has not been ingested")
+    if ws.get("fees_digest") != fees["digest"]:
+        raise ConflictError("fee schedule differs from the one used at ingest")
+    if not ws.get("closed"):
+        raise StateError(f"window {window} is not closed")
+    if not ws.get("sealed"):
+        raise StateError(f"window {window} must be sealed before the Mojaloop check")
+    if ws.get("run_id") is None:
+        raise StateError(f"window {window} has no settlement run")
+    result = _compute(state, window, fees)
+    snapshot_file = Path(snapshot_path)
+    try:
+        raw = snapshot_file.read_bytes()
+        snapshot = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise DataError(f"cannot read Mojaloop snapshot {snapshot_file}: {exc}") from exc
+    if not isinstance(snapshot, dict):
+        raise DataError("Mojaloop snapshot must be a JSON object")
+    if snapshot.get("protocol") != "mojaloop-window-content-v1":
+        raise DataError("unsupported Mojaloop snapshot protocol")
+    if snapshot.get("window") != window:
+        raise DataError("Mojaloop snapshot window does not match")
+    upstream = snapshot.get("upstream")
+    if not isinstance(upstream, dict):
+        raise DataError("Mojaloop snapshot must identify its upstream source")
+    if upstream.get("project") != "mojaloop/central-settlement":
+        raise DataError("Mojaloop snapshot upstream project does not match")
+    if upstream.get("commit") != MOJALOOP_COMMIT:
+        raise DataError("Mojaloop snapshot upstream commit does not match the pinned source")
+    no_row = snapshot.get("aggregation_returned_no_row")
+    if not isinstance(no_row, bool):
+        raise DataError("aggregation_returned_no_row must be a boolean")
+    raw_positions = snapshot.get("positions")
+    if not isinstance(raw_positions, list):
+        raise DataError("Mojaloop snapshot positions must be a list")
+    actual_positions: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for item in raw_positions:
+        if not isinstance(item, dict):
+            raise DataError("Mojaloop snapshot contains a malformed position")
+        currency = item.get("currency")
+        participant = item.get("participant")
+        amount = item.get("net_minor")
+        if not isinstance(currency, str) or not currency:
+            raise DataError("Mojaloop snapshot currency must be a string")
+        if not isinstance(participant, str) or not participant:
+            raise DataError("Mojaloop snapshot participant must be a string")
+        if not isinstance(amount, int) or isinstance(amount, bool):
+            raise DataError("Mojaloop snapshot net_minor must be an integer")
+        key = (currency, participant)
+        if key in seen:
+            raise DataError("Mojaloop snapshot contains a duplicate participant")
+        seen.add(key)
+        if amount != 0:
+            actual_positions.append(
+                {"currency": currency, "participant": participant, "net_minor": amount}
+            )
+    actual_positions.sort(key=lambda item: (item["currency"], item["participant"]))
+    expected_positions = _mojaloop_expected_positions(result)
+    totals: dict[str, int] = defaultdict(int)
+    for item in actual_positions:
+        totals[item["currency"]] += item["net_minor"]
+    total_guard = "no_row" if no_row else (
+        "pass" if all(value == 0 for value in totals.values()) else "fail"
+    )
+    expected_keys = {
+        (item["currency"], item["participant"], item["net_minor"])
+        for item in expected_positions
+    }
+    actual_keys = {
+        (item["currency"], item["participant"], item["net_minor"])
+        for item in actual_positions
+    }
+    missing = sorted(
+        [list(item) for item in expected_keys - actual_keys]
+    )
+    extra = sorted([list(item) for item in actual_keys - expected_keys])
+    participant_complete = not missing and not extra
+    matched = total_guard == "pass" and participant_complete
+    payload = {
+        "window": window,
+        "run_id": result["run_id"],
+        "snapshot_sha256": sha256_bytes(raw),
+        "upstream": {
+            "project": upstream.get("project"),
+            "version": upstream.get("version"),
+            "commit": upstream.get("commit"),
+            "source_file": upstream.get("source_file"),
+            "source_lines": upstream.get("source_lines"),
+            "test_file": upstream.get("test_file"),
+            "test_name": upstream.get("test_name"),
+            "test_line": upstream.get("test_line"),
+            "mock_balanced": upstream.get("mock_balanced"),
+        },
+        "aggregation_returned_no_row": no_row,
+        "total_guard": total_guard,
+        "currency_totals": [
+            {"currency": currency, "net_minor": amount}
+            for currency, amount in sorted(totals.items())
+        ],
+        "expected_count": len(expected_positions),
+        "actual_count": len(actual_positions),
+        "participant_complete": participant_complete,
+        "missing": missing,
+        "extra": extra,
+        "matched": matched,
+    }
+    target = Path(out_dir) / "upstream_check.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    record = {
+        "snapshot_sha256": payload["snapshot_sha256"],
+        "total_guard": total_guard,
+        "participant_complete": participant_complete,
+        "matched": matched,
+        "out": str(target),
+    }
+    ws["pending_upstream"] = record
+    write_state(state_dir, state)
+    atomic_write_text(
+        target,
+        json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+    )
+    _failpoint("mojaloop_after_output")
+    ws["upstream_check"] = record
+    ws["pending_upstream"] = None
+    write_state(state_dir, state)
+    _failpoint("mojaloop_after_state")
+    append_audit(
+        state_dir,
+        {
+            "ts": utc_now().isoformat().replace("+00:00", "Z"),
+            "action": "mojaloop-check",
+            "window": window,
+            "snapshot_sha256": payload["snapshot_sha256"],
+            "matched": matched,
+            "total_guard": total_guard,
+        },
+    )
+    return {
+        "window": window,
+        "run_id": result["run_id"],
+        "matched": matched,
+        "total_guard": total_guard,
+        "participant_complete": participant_complete,
+        "snapshot_sha256": payload["snapshot_sha256"],
+    }
+
+
 def migrate(
     *,
     legacy_state_path: str | Path,
@@ -1296,6 +1489,8 @@ def migrate(
         migrated.setdefault("pending_close", None)
         migrated.setdefault("dispatch", None)
         migrated.setdefault("pending_dispatch", None)
+        migrated.setdefault("upstream_check", None)
+        migrated.setdefault("pending_upstream", None)
         windows[window] = migrated
     migrated_state = {
         "schema": STATE_SCHEMA,

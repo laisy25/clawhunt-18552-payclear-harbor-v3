@@ -13,7 +13,7 @@
 - Runtime container has no network. The verifier checks that `/sys/class/net` is
   exactly `lo`.
 
-## Final v3 Harbor trials
+## Final v3.1.0 Harbor trials
 
 Commands, run from the task directory:
 
@@ -24,28 +24,29 @@ harbor run -p . -a nop
 
 | Trial | Reward | Verifier result | Artifact |
 |---|---:|---|---|
-| oracle-v3b | 1.0 | 190 passed (46 hidden clearing/migration/gateway tests + 144 original tieout tests) in 100.59 s | `docs/evidence/oracle-test-stdout.txt`, `docs/evidence/oracle-reward.txt` |
-| nop-v3b | 0.0 | 39 failed, 151 passed in 77.28 s | `docs/evidence/nop-test-stdout.txt`, `docs/evidence/nop-reward.txt` |
+| oracle-v31 | 1.0 | 199 passed (55 hidden clearing/migration/gateway/Mojaloop tests + 144 original tieout tests) in 119.51 s | `docs/evidence/oracle-test-stdout.txt`, `docs/evidence/oracle-reward.txt` |
+| nop-v31 | 0.0 | 47 failed, 152 passed in 100.56 s | `docs/evidence/nop-test-stdout.txt`, `docs/evidence/nop-reward.txt` |
 
-The oracle trial took about 2 m 48 s end-to-end; the nop trial took about 2 m 12 s.
+The oracle trial took about 3 m 21 s end-to-end; the nop trial took about 2 m 45 s.
 The raw Harbor job directories are kept outside the task package for author
 audit. The task package does not include the raw job logs, which contain local
 paths.
 
-Historical v2.0.0 results were 176 passed (32 hidden + 144 upstream) and 27 failed
-/ 149 passed. v1 results were 162 passed (18 hidden + 144 upstream) and 13 failed.
-The v3 tree is the delivered version.
+The v3.1.0 delta over v3.0.0 is the real Mojaloop source/replay integration and
+the pending-bank break/excluded compatibility fix. Historical v3.0.0 results were
+190 passed (46 hidden + 144 upstream) and 39 failed / 151 passed; v2.0.0 was 176
+passed and 27 failed; v1 was 162 passed and 13 failed.
 
 ## Visible smoke tests
 
 Inside the environment image, as the non-root `solver` user:
 
 ```text
-147 passed in 12.69s
+149 passed in 9.21s
 ```
 
-These are 144 upstream tieout tests plus 3 clearing/gateway smoke tests. They are
-not the grading suite.
+These are 144 upstream tieout tests plus 5 clearing/gateway/Mojaloop smoke tests.
+They are not the grading suite.
 
 ## Hidden verifier integrity
 
@@ -66,31 +67,55 @@ the verifier uses the agent container after the agent has finished. See
 `docs/ANTI_CHEAT_AUDIT.md` for the threat model and residual risk.
 
 The gateway has a verifier-side immutable copy under
-`tests/gateway_original/settlement_gateway/`. The hidden tests run that copy and
-also check that `/app/src/settlement_gateway` is byte-identical to it.
+`tests/gateway_original/settlement_gateway/`; the Mojaloop facade, test cases,
+license and package metadata have an immutable copy under
+`tests/mojaloop_original/central-settlement/`. Hidden tests run those copies and
+check that `/app/src/settlement_gateway` and
+`/app/vendor/mojaloop/central-settlement` are byte-identical to them.
 
 ## Empty, adversarial and randomized baselines
 
-- `nop` (no edits) produced reward 0.0: 39 hidden checks failed while 151 tests
+- `nop` (no edits) produced reward 0.0: 47 hidden checks failed while 152 tests
   passed. The empty submission is not accepted.
-- Hardcoded visible-output fake: it passed all 147 visible tests but failed 40 of
-  the 46 hidden tests (6 passed). It is not part of the task package.
+- Hardcoded visible-output fake: it passed all 149 visible tests but failed 46 of
+  the 55 hidden tests (9 passed). It is not part of the task package.
 - Hidden tests include a randomized end-to-end test. It generates three fresh
   windows, currencies, amounts, participants, transfers and bank statements at
   run time, then exercises ingest → close → tieout reconcile → seal → dispatch →
   gateway apply → verify/gateway-verify. It is not a fixed-fixture hardcoding
   target. The deterministic hidden tests also use varied scenarios.
-- Independent model trials: v1 trial 2 passed 17/18 hidden; v1 trial 3 passed
-  18/18 hidden; v2 trial 5 passed 32/32 hidden and 146/146 visible; v3 trial 6
-  passed 46/46 hidden and 147/147 visible. V2 trial 4 is invalid because it copied
-  reference files from outside its trial workspace; it is disclosed in
-  `docs/MODEL_TRIAL.md` and not counted. V3 trial 6 first scored 45/46 because one
-  hidden test required an empty `excluded` object rather than accepting an empty
-  per-source list; that implementation-specific assertion was relaxed and both
-  the reference and trial 6 then passed.
-- V3 trial 6 was run with the task package and reference removed from the
-  filesystem, an encrypted backup outside the workspace and no hidden tests in the
-  workspace. See `docs/MODEL_TRIAL.md` for the exact session/token data.
+- Independent model trials: v1 trial 3 passed 18/18 hidden; v2 trial 5 passed
+  32/32; v3 trial 6 passed 46/46; v3.1 trial 7 passed 55/55. V2 trial 4 is invalid
+  because it copied reference files from outside its trial workspace; it is
+  disclosed in `docs/MODEL_TRIAL.md` and not counted.
+- V3 trial 6 first scored 45/46 and v3.1 trial 7 first scored 51/54: the failures
+  were hidden assertions on implementation-specific output details (an empty
+  `excluded` object, an optional upstream-output object and `total_guard` label).
+  The assertions were relaxed to the contract; trial 7 also passed the added
+  pinned-commit rejection test. The reference and trials then passed the final
+  suites.
+- V3 trial 6 and v3.1 trial 7 were run with the task package and reference removed
+  from the filesystem, an encrypted backup outside the workspace and no hidden
+  tests in the workspace. See `docs/MODEL_TRIAL.md` for the exact session/token
+  data.
+
+## Mojaloop source integration
+
+- `environment/app/vendor/mojaloop/central-settlement/` contains the actual
+  Apache-2.0 `mojaloop/central-settlement` v17.5.0 files at commit
+  `60ecdc261223cbb38d9c2e41dae9cd78488c7acf`: `facade.js`
+  (guard at lines 301-309), `facade.test.js` (unbalanced close at line 821 and
+  balanced close at line 990), `LICENSE.md`, `package.json` and `PROVENANCE.md`.
+- The Python `mojaloop-check` command replays the observable upstream total guard
+  and the actual upstream regression case on synthetic positions. It is not the
+  full JS/MySQL/Knex service; that limitation is disclosed. The paired-missing
+  zero-total case is our extension.
+- Hidden tests cover the upstream balanced (`balanced: 0`), unbalanced
+  (`balanced: 1`) and null (`balanced: null`/no-row) cases, a paired-missing
+  zero-total case, an extra-participant case, a bad pinned commit, a dispatch
+  gate, failpoint recovery and source immutability.
+- The mapping and remaining source gap (no customer production desensitized
+  dataset; AI producer; full JS runtime not executed) are in `docs/SOURCES.md`.
 
 ## Static checks
 
@@ -111,9 +136,8 @@ Harbor/Docker provider.
 ## Version identification
 
 The final tree hash and per-file SHA-256 values are in `docs/MANIFEST.sha256`.
-The final v3 mutation run is 20/20 killed (baseline 46 passed); see
-`docs/MUTATION_REPORT.md` and `docs/mutation_results.json`. The v2 and v1 mutation
-runs remain in the history as 15/15 and 10/10 respectively.
+The final v3.1.0 mutation run is 23/23 killed (baseline 55 passed); see
+`docs/MUTATION_REPORT.md` and `docs/mutation_results.json`.
 
 If code or tests change after this record, this file and the manifest are stale
 and the final Harbor trials must be repeated.

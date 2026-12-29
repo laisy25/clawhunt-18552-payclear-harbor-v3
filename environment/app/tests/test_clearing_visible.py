@@ -62,6 +62,7 @@ def test_cli_help() -> None:
         "dispatch",
         "gateway-verify",
         "migrate",
+        "mojaloop-check",
     ):
         assert command in result.stdout
 

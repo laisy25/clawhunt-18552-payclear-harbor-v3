@@ -100,4 +100,6 @@ def new_window(fees_digest: str, fee_account: str) -> dict[str, Any]:
         "pending_close": None,
         "dispatch": None,
         "pending_dispatch": None,
+        "upstream_check": None,
+        "pending_upstream": None,
     }

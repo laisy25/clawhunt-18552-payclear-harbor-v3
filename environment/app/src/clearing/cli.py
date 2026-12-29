@@ -7,7 +7,7 @@ import json
 import sys
 from collections.abc import Sequence
 
-from .pipeline import close, dispatch, gateway_verify, ingest, migrate, reconcile, recover, seal, verify
+from .pipeline import close, dispatch, gateway_verify, ingest, migrate, mojaloop_check, reconcile, recover, seal, verify
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -67,6 +67,13 @@ def build_parser() -> argparse.ArgumentParser:
     migrate_parser = subparsers.add_parser("migrate")
     migrate_parser.add_argument("--legacy-state", required=True)
     migrate_parser.add_argument("--state", required=True)
+
+    mojaloop_parser = subparsers.add_parser("mojaloop-check")
+    mojaloop_parser.add_argument("--state", required=True)
+    mojaloop_parser.add_argument("--window", required=True)
+    mojaloop_parser.add_argument("--fees", required=True)
+    mojaloop_parser.add_argument("--snapshot", required=True)
+    mojaloop_parser.add_argument("--out", required=True)
     return parser
 
 
@@ -129,6 +136,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = migrate(
                 legacy_state_path=args.legacy_state,
                 state_dir=args.state,
+            )
+        elif args.command == "mojaloop-check":
+            result = mojaloop_check(
+                state_dir=args.state,
+                window=args.window,
+                fees_path=args.fees,
+                snapshot_path=args.snapshot,
+                out_dir=args.out,
             )
         else:
             result = recover(state_dir=args.state)
