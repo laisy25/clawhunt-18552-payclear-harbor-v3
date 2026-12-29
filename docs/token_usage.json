@@ -98,6 +98,8 @@
     "v2_trial_seconds": 1088,
     "v3_trial_seconds": 1248,
     "v2_mutation_seconds": 2520,
-    "v2_mutation_killed": "15/15"
+    "v2_mutation_killed": "15/15",
+    "v3_mutation_seconds": 3240,
+    "v3_mutation_killed": "20/20"
   }
 }

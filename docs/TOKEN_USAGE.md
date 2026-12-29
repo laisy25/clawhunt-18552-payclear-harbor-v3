@@ -51,7 +51,7 @@ relaxed before the final 46/46 run. See `docs/MODEL_TRIAL.md`.
 - V3 nop (`nop-v3b`): 2 m 12 s end-to-end; verifier 39 failed / 151 passed in 77.28 s.
 - V3 reference hidden: 46 passed in 311.91 s.
 - V3 trial 6: 20 m 48 s, 46/46 hidden and 147/147 visible.
-- V3 mutation: see `docs/MUTATION_REPORT.md` and `docs/mutation_results.json`.
+- V3 mutation: about 54 m; baseline 46 passed in 383.4 s; 20/20 killed. See `docs/MUTATION_REPORT.md` and `docs/mutation_results.json`.
 - V2 trial 4: about 10 m, invalid and excluded.
 - Offline environment build: about 4 s after the base image was cached.
 

@@ -111,8 +111,9 @@ Harbor/Docker provider.
 ## Version identification
 
 The final tree hash and per-file SHA-256 values are in `docs/MANIFEST.sha256`.
-The mutation run is recorded against the same tree; see
-`docs/MUTATION_REPORT.md` and `docs/mutation_results.json`.
+The final v3 mutation run is 20/20 killed (baseline 46 passed); see
+`docs/MUTATION_REPORT.md` and `docs/mutation_results.json`. The v2 and v1 mutation
+runs remain in the history as 15/15 and 10/10 respectively.
 
 If code or tests change after this record, this file and the manifest are stale
 and the final Harbor trials must be repeated.
