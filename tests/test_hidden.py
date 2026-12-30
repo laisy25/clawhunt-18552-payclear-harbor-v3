@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import secrets
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -24,6 +25,7 @@ LEGACY_STATE = Path(__file__).resolve().parent / "fixtures" / "legacy_state.json
 LEGACY_FEES = Path(__file__).resolve().parent / "fixtures" / "legacy_fees.yaml"
 MOJALOOP_CASES = Path(__file__).resolve().parent / "fixtures" / "mojaloop"
 MOJALOOP_ORIGINAL = Path(__file__).resolve().parent / "mojaloop_original"
+MOJALOOP_BASELINE_HASHES = Path(__file__).resolve().parent / "mojaloop_baseline_hashes.json"
 
 HEADER_TRANSFERS = [
     "window",
@@ -1495,7 +1497,7 @@ def _app_root() -> Path:
         "PYTHONPATH", "/app/src"
     )
     for part in paths.split(os.pathsep):
-        candidate = Path(part)
+        candidate = Path(part).resolve()
         if (candidate / "settlement_gateway").exists():
             return candidate.parent
     return Path("/app")
@@ -1507,6 +1509,160 @@ def _tree_files(root: Path) -> dict[str, bytes]:
         for path in root.rglob("*")
         if path.is_file() and "__pycache__" not in path.parts
     }
+
+
+def _mojaloop_node() -> str:
+    node = os.environ.get("MOJALOOP_NODE") or shutil.which("node")
+    assert node, "the Node runtime required by the real Mojaloop baseline is unavailable"
+    return node
+
+
+def _run_mojaloop_tool(
+    *args: object, timeout: int = 300
+) -> subprocess.CompletedProcess[str]:
+    app = _app_root()
+    tool = app / "tools" / "mojaloop-baseline" / "run.js"
+    env = os.environ.copy()
+    return subprocess.run(
+        [_mojaloop_node(), str(tool), *map(str, args)],
+        cwd=str(app),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+
+
+def _mojaloop_fixture(
+    tmp_path: Path,
+    windows: list[dict[str, Any]],
+    *,
+    name: str = "mojaloop-fixture.json",
+) -> Path:
+    template = json.loads(LEGACY_STATE.read_text(encoding="utf-8"))
+    template_window = next(iter(template["windows"].values()))
+    fees_digest = template_window["fees_digest"]
+    fee_account = template_window.get("fee_account", "CLEARING_FEES")
+    entries: list[dict[str, Any]] = []
+    for index, spec in enumerate(windows):
+        date_value = spec["date"]
+        currency = spec["currency"]
+        amount = spec["amount"]
+        payer = spec["payer"]
+        payee = spec["payee"]
+        transfer_id = spec["transfer_id"]
+        model_id = 1 if currency == "USD" else 2
+        positions = [
+            {
+                "amount_minor": -amount,
+                "currency": currency,
+                "participant": payer,
+                "revision": 1,
+                "role": "PAYER",
+                "transfer_id": transfer_id,
+                "window": date_value,
+            },
+            {
+                "amount_minor": amount + int(spec.get("payee_delta", 0)),
+                "currency": currency,
+                "participant": payee,
+                "revision": 1,
+                "role": "PAYEE",
+                "transfer_id": transfer_id,
+                "window": date_value,
+            },
+        ]
+        transfers = [
+            {
+                "currency": currency,
+                "gross_minor": amount,
+                "occurred_at": f"{date_value}T12:00:00.000000Z",
+                "payee": payee,
+                "payer": payer,
+                "revision": 1,
+                "transfer_id": transfer_id,
+                "window": date_value,
+            }
+        ]
+        models = [
+            {
+                "settlementModelId": model_id,
+                "name": f"DEFERREDNET{currency}",
+                "isActive": True,
+                "settlementGranularity": "NET",
+                "settlementInterchange": "MULTILATERAL",
+                "settlementDelay": "DEFERRED",
+                "currencyId": currency,
+                "requireLiquidityCheck": True,
+                "ledgerAccountTypeId": 1,
+                "autoPositionReset": True,
+            }
+        ]
+        legacy = {
+            "closed": True,
+            "fee_account": fee_account,
+            "fees_digest": fees_digest,
+            "files": [],
+            "pending_close": None,
+            "positions": positions,
+            "reconciliation": None,
+            "run_id": f"legacy-mojaloop-{date_value}",
+            "sealed": False,
+            "settled": {
+                transfer_id: {
+                    "currency": currency,
+                    "fee_minor": 0,
+                    "gross_minor": amount,
+                    "payee": payee,
+                    "payer": payer,
+                    "revision": 1,
+                    "window": date_value,
+                }
+            },
+            "transfers": transfers,
+        }
+        entries.append(
+            {
+                "facade_window_id": 9000 + index,
+                "date": date_value,
+                "models": models,
+                "positions": positions,
+                "transfers": transfers,
+                "legacy": legacy,
+            }
+        )
+    fixture = {
+        "schema": "mojaloop-baseline-fixture-v1",
+        "windows": entries,
+    }
+    path = tmp_path / name
+    path.write_text(json.dumps(fixture), encoding="utf-8")
+    return path
+
+
+def _run_mojaloop_baseline(
+    tmp_path: Path,
+    windows: list[dict[str, Any]],
+    *,
+    prefix: str,
+    name: str = "fixture.json",
+) -> tuple[Path, Path, subprocess.CompletedProcess[str]]:
+    fixture = _mojaloop_fixture(tmp_path, windows, name=name)
+    directory = tmp_path / prefix
+    directory.mkdir(parents=True, exist_ok=True)
+    out = directory / "baseline.json"
+    trace = directory / "trace.json"
+    result = _run_mojaloop_tool(
+        "--fixture",
+        fixture,
+        "--template",
+        LEGACY_STATE,
+        "--out",
+        out,
+        "--trace",
+        trace,
+    )
+    return out, trace, result
 
 
 def test_mojaloop_check_requires_a_sealed_window(tmp_path: Path) -> None:
@@ -1680,6 +1836,16 @@ def test_mojaloop_upstream_source_is_immutable() -> None:
     assert _tree_files(app_vendor) == _tree_files(original)
 
 
+def test_mojaloop_baseline_tool_is_immutable() -> None:
+    root = _app_root() / "tools" / "mojaloop-baseline"
+    expected = read_json(MOJALOOP_BASELINE_HASHES)
+    actual = {
+        name: hashlib.sha256(data).hexdigest()
+        for name, data in _tree_files(root).items()
+    }
+    assert actual == expected
+
+
 def test_missing_fee_rule_is_rejected_at_ingest(tmp_path: Path) -> None:
     fees = fees_file(tmp_path / "fees.yaml")
     window = "2026-03-20"
@@ -1690,3 +1856,295 @@ def test_missing_fee_rule_is_rejected_at_ingest(tmp_path: Path) -> None:
     result = ingest(tmp_path, state, window, transfers_path, positions_path, fees)
     assert result.returncode != 0
     assert not (state / "state.json").exists()
+
+def test_mojaloop_visible_baseline_fixture_is_valid() -> None:
+    data = read_json(_app_root() / "legacy" / "mojaloop-baseline.json")
+    assert data["schema"] == "mojaloop-baseline-fixture-v1"
+    assert len(data["windows"]) == 2
+
+
+def test_mojaloop_upstream_facade_regression_passes() -> None:
+    result = _run_mojaloop_tool("--selftest")
+    assert result.returncode == 0, result.stderr
+    assert "# pass  85" in result.stdout
+
+
+def test_mojaloop_real_facade_ordinary_fx_trace(tmp_path: Path) -> None:
+    windows = [
+        {
+            "date": "2026-08-01",
+            "currency": "USD",
+            "amount": 10000,
+            "payer": "MOJA-USD-PAYER",
+            "payee": "MOJA-USD-PAYEE",
+            "transfer_id": "MOJA-USD-T1",
+        },
+        {
+            "date": "2026-08-02",
+            "currency": "JPY",
+            "amount": 10000,
+            "payer": "MOJA-JPY-PAYER",
+            "payee": "MOJA-JPY-PAYEE",
+            "transfer_id": "MOJA-JPY-T1",
+        },
+    ]
+    baseline, trace_path, result = _run_mojaloop_baseline(tmp_path, windows, prefix="trace")
+    assert result.returncode == 0, result.stderr
+    trace = read_json(trace_path)
+    assert trace["errors"] == []
+    assert len(trace["windows"]) == 2
+    for window in trace["windows"]:
+        assert window["closed"] is True
+        sql = " ".join(window["sql"])
+        assert "transferFulfilment" in sql
+        assert "fxTransferFulfilment" in sql
+        assert "participantPositionChange" in sql
+        assert "tmp_swc_agg" in sql
+        assert "GROUP BY" in sql
+        assert "SUM(amount) AS amount" in sql
+        assert len(window["contentRows"]) == 1
+        assert len(window["contentStateChangeRows"]) == 1
+        assert window["rollbacks"] == []
+    state = read_json(baseline)
+    assert "2026-08-01" in state["windows"]
+    assert "2026-08-02" in state["windows"]
+    assert state["windows"]["2026-08-01"]["positions"][0]["currency"] == "USD"
+    assert state["windows"]["2026-08-02"]["positions"][0]["currency"] == "JPY"
+
+
+def test_mojaloop_real_facade_unbalanced_rolls_back(tmp_path: Path) -> None:
+    windows = [
+        {
+            "date": "2026-08-03",
+            "currency": "USD",
+            "amount": 10000,
+            "payer": "MOJA-BAD-PAYER",
+            "payee": "MOJA-BAD-PAYEE",
+            "transfer_id": "MOJA-BAD-T1",
+            "payee_delta": 1,
+        }
+    ]
+    fixture = _mojaloop_fixture(tmp_path, windows)
+    out = tmp_path / "bad-baseline.json"
+    trace_path = tmp_path / "bad-trace.json"
+    result = _run_mojaloop_tool(
+        "--fixture",
+        fixture,
+        "--template",
+        LEGACY_STATE,
+        "--out",
+        out,
+        "--trace",
+        trace_path,
+        "--strict",
+    )
+    assert result.returncode != 0
+    trace = read_json(trace_path)
+    assert len(trace["errors"]) == 1
+    assert "not balanced" in trace["errors"][0]["error"]
+    assert trace["rollbacks"]
+    assert trace["windows"][0]["closed"] is False
+    assert trace["windows"][0]["rollbacks"]
+    assert "2026-08-03" not in read_json(out)["windows"]
+
+
+def test_mojaloop_real_baseline_migrates(tmp_path: Path) -> None:
+    windows = [
+        {
+            "date": "2026-08-01",
+            "currency": "USD",
+            "amount": 10000,
+            "payer": "MOJA-MIG-PAYER",
+            "payee": "MOJA-MIG-PAYEE",
+            "transfer_id": "MOJA-MIG-T1",
+        },
+        {
+            "date": "2026-08-02",
+            "currency": "JPY",
+            "amount": 10000,
+            "payer": "MOJA-MIG-JPY-PAYER",
+            "payee": "MOJA-MIG-JPY-PAYEE",
+            "transfer_id": "MOJA-MIG-JPY-T1",
+        },
+    ]
+    baseline, _trace, result = _run_mojaloop_baseline(tmp_path, windows, prefix="migrate")
+    assert result.returncode == 0, result.stderr
+    state = tmp_path / "state"
+    migrated = run_cli(
+        "migrate", "--legacy-state", baseline, "--state", state
+    )
+    assert migrated.returncode == 0, migrated.stderr
+    doc = read_json(state / "state.json")
+    assert {"2026-04-01", "2026-08-01", "2026-08-02"} <= set(doc["windows"])
+    assert doc["windows"]["2026-08-01"]["closed"] is True
+    assert doc["windows"]["2026-08-02"]["positions"][0]["currency"] == "JPY"
+    assert isinstance(doc.get("migration"), dict)
+
+
+def test_mojaloop_incremental_merge_and_idempotent(tmp_path: Path) -> None:
+    first = [
+        {
+            "date": "2026-09-01",
+            "currency": "USD",
+            "amount": 10000,
+            "payer": "MOJA-INC-PAYER",
+            "payee": "MOJA-INC-PAYEE",
+            "transfer_id": "MOJA-INC-T1",
+        }
+    ]
+    second = [
+        {
+            "date": "2026-09-02",
+            "currency": "JPY",
+            "amount": 20000,
+            "payer": "MOJA-INC2-PAYER",
+            "payee": "MOJA-INC2-PAYEE",
+            "transfer_id": "MOJA-INC2-T1",
+        }
+    ]
+    one, _t1, result = _run_mojaloop_baseline(tmp_path, first, prefix="one")
+    assert result.returncode == 0, result.stderr
+    state = tmp_path / "state"
+    assert run_cli("migrate", "--legacy-state", one, "--state", state).returncode == 0
+    two, _t2, result = _run_mojaloop_baseline(tmp_path, second, prefix="two")
+    assert result.returncode == 0, result.stderr
+    merged = run_cli(
+        "migrate", "--legacy-state", two, "--state", state, "--incremental"
+    )
+    assert merged.returncode == 0, merged.stderr
+    doc = read_json(state / "state.json")
+    assert {"2026-09-01", "2026-09-02"} <= set(doc["windows"])
+    again = run_cli(
+        "migrate", "--legacy-state", two, "--state", state, "--incremental"
+    )
+    assert again.returncode == 0, again.stderr
+    assert json.loads(again.stdout)["noop"] is True
+
+
+def test_mojaloop_incremental_conflict_is_rejected(tmp_path: Path) -> None:
+    first = [
+        {
+            "date": "2026-10-01",
+            "currency": "USD",
+            "amount": 10000,
+            "payer": "MOJA-CONF-PAYER",
+            "payee": "MOJA-CONF-PAYEE",
+            "transfer_id": "MOJA-CONF-T1",
+        }
+    ]
+    one, _t1, result = _run_mojaloop_baseline(tmp_path, first, prefix="one")
+    assert result.returncode == 0, result.stderr
+    state = tmp_path / "state"
+    assert run_cli("migrate", "--legacy-state", one, "--state", state).returncode == 0
+    before = (state / "state.json").read_bytes()
+    conflicting = json.loads(one.read_text(encoding="utf-8"))
+    conflicting["windows"]["2026-10-01"]["positions"][0]["amount_minor"] = -20000
+    conflicting_path = tmp_path / "conflicting.json"
+    conflicting_path.write_text(json.dumps(conflicting), encoding="utf-8")
+    result = run_cli(
+        "migrate",
+        "--legacy-state",
+        conflicting_path,
+        "--state",
+        state,
+        "--incremental",
+    )
+    assert result.returncode != 0
+    assert (state / "state.json").read_bytes() == before
+
+
+def test_mojaloop_incremental_failpoint_recovers(tmp_path: Path) -> None:
+    first = [
+        {
+            "date": "2026-11-01",
+            "currency": "USD",
+            "amount": 10000,
+            "payer": "MOJA-FP-PAYER",
+            "payee": "MOJA-FP-PAYEE",
+            "transfer_id": "MOJA-FP-T1",
+        }
+    ]
+    second = [
+        {
+            "date": "2026-11-02",
+            "currency": "USD",
+            "amount": 10000,
+            "payer": "MOJA-FP2-PAYER",
+            "payee": "MOJA-FP2-PAYEE",
+            "transfer_id": "MOJA-FP2-T1",
+        }
+    ]
+    one, _t1, result = _run_mojaloop_baseline(tmp_path, first, prefix="one")
+    assert result.returncode == 0, result.stderr
+    state = tmp_path / "state"
+    assert run_cli("migrate", "--legacy-state", one, "--state", state).returncode == 0
+    two, _t2, result = _run_mojaloop_baseline(tmp_path, second, prefix="two")
+    assert result.returncode == 0, result.stderr
+    crashed = run_cli(
+        "migrate",
+        "--legacy-state",
+        two,
+        "--state",
+        state,
+        "--incremental",
+        env={"CLEARING_FAILPOINT": "migrate_after_state"},
+    )
+    assert crashed.returncode == 77
+    assert recover(state=state).returncode == 0
+    retried = run_cli(
+        "migrate", "--legacy-state", two, "--state", state, "--incremental"
+    )
+    assert retried.returncode == 0, retried.stderr
+    doc = read_json(state / "state.json")
+    assert "2026-11-02" in doc["windows"]
+
+
+def test_mojaloop_live_cutover_preserves_new_window(tmp_path: Path) -> None:
+    old_one = [
+        {
+            "date": "2026-12-01",
+            "currency": "USD",
+            "amount": 10000,
+            "payer": "MOJA-CUT-PAYER",
+            "payee": "MOJA-CUT-PAYEE",
+            "transfer_id": "MOJA-CUT-T1",
+        }
+    ]
+    old_two = [
+        {
+            "date": "2026-12-02",
+            "currency": "JPY",
+            "amount": 30000,
+            "payer": "MOJA-CUT2-PAYER",
+            "payee": "MOJA-CUT2-PAYEE",
+            "transfer_id": "MOJA-CUT2-T1",
+        }
+    ]
+    one, _t1, result = _run_mojaloop_baseline(tmp_path, old_one, prefix="one")
+    assert result.returncode == 0, result.stderr
+    state = tmp_path / "state"
+    assert run_cli("migrate", "--legacy-state", one, "--state", state).returncode == 0
+    live_window = "2026-12-03"
+    transfers_path, positions_path = batch(
+        tmp_path / "live",
+        "live",
+        [transfer(live_window, "LIVE-T1", 1, "50.00")],
+        positions(live_window, "LIVE-T1", 1, "50.00"),
+    )
+    ing = ingest(
+        tmp_path, state, live_window, transfers_path, positions_path, LEGACY_FEES
+    )
+    assert ing.returncode == 0, ing.stderr
+    closed = close(tmp_path, state, live_window, LEGACY_FEES, tmp_path / "live-out")
+    assert closed.returncode == 0, closed.stderr
+    two, _t2, result = _run_mojaloop_baseline(tmp_path, old_two, prefix="two")
+    assert result.returncode == 0, result.stderr
+    merged = run_cli(
+        "migrate", "--legacy-state", two, "--state", state, "--incremental"
+    )
+    assert merged.returncode == 0, merged.stderr
+    doc = read_json(state / "state.json")
+    assert live_window in doc["windows"]
+    assert doc["windows"][live_window]["closed"] is True
+    assert doc["windows"][live_window]["positions"][0]["transfer_id"] == "LIVE-T1"
+    assert "2026-12-02" in doc["windows"]

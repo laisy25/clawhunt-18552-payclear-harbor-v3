@@ -1,5 +1,27 @@
 # Anti-cheating and integrity audit
 
+## v4.0.0 real old-pipeline baseline
+
+v4.0.0 adds a Node 20 execution boundary for the pinned actual Mojaloop facade and
+its upstream 85-assertion regression, an ordinary/FX synthetic baseline, and the
+`migrate --incremental` cut-over path. The verifier:
+
+- runs the actual upstream `facade.test.js` selftest and the baseline trace;
+- byte-compares `environment/app/vendor/mojaloop/central-settlement` to
+  `tests/mojaloop_original` and `tools/mojaloop-baseline` to
+  `tests/mojaloop_baseline_hashes.json`;
+- verifies the visible baseline fixture is valid UTF-8 JSON without a BOM;
+- runs the synthetic baseline through a live `migrate --incremental`, including
+  conflict, failpoint/recovery, idempotency and a new-system window that must
+  survive the old-pipeline merge;
+- keeps the hidden suite at 65 checks plus the 144 upstream tieout tests:
+  oracle 209, nop 52 failed / 157 passed; hardcoded fake 51 of 65 hidden failed
+  (14 passed); mutation 25/25; clean trial 8 65/65 (149 visible, 16 m 37 s).
+- The Node tool and its npm test runner are third-party/adapters as documented;
+  the real MySQL service is not executed. The upstream source is real, but this
+  is not a customer production desensitized dataset; the AI producer and the
+  remaining source gap are unchanged and disclosed.
+
 ## Production boundary
 
 - Agent phase: `/app` copied into the environment image, no `tests/` or `solution/`

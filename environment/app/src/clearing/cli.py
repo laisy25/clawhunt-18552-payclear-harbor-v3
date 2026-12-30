@@ -67,6 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
     migrate_parser = subparsers.add_parser("migrate")
     migrate_parser.add_argument("--legacy-state", required=True)
     migrate_parser.add_argument("--state", required=True)
+    migrate_parser.add_argument("--incremental", action="store_true")
 
     mojaloop_parser = subparsers.add_parser("mojaloop-check")
     mojaloop_parser.add_argument("--state", required=True)
@@ -136,6 +137,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = migrate(
                 legacy_state_path=args.legacy_state,
                 state_dir=args.state,
+                incremental=args.incremental,
             )
         elif args.command == "mojaloop-check":
             result = mojaloop_check(

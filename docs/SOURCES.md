@@ -42,18 +42,21 @@ written:
   reproducing a real project;
 - no customer-written acceptance or waiver of this source path was provided.
 
-The v3.1.0 task now materially includes the real Apache-2.0
-`mojaloop/central-settlement` facade, its actual unbalanced/balanced close tests
-and its license at fixed commit
-`60ecdc261223cbb38d9c2e41dae9cd78488c7acf`. That is real industrial engineering
-source, not a customer production dataset. The full MySQL/Knex JavaScript facade
-is not executable in this offline Python image; its observable guard and the
-actual upstream regression case are replayed by the Python `mojaloop-check`
-command and affect grading. The paired-missing zero-total case is our explicit
-extension. No customer data, production credentials or customer-written source
-waiver is present. The AI producer and the public industrial sources are disclosed
-in the bid and in this package; the buyer must accept this disclosed path or
-supply a compliant source.
+v3.1.0 included the real Apache-2.0 `mojaloop/central-settlement` facade, its
+actual unbalanced/balanced close tests and license at fixed commit
+`60ecdc261223cbb38d9c2e41dae9cd78488c7acf`. v4.0.0 now executes the **unmodified
+`facade.js` and `facade.test.js` under vendored Node 20** with controlled
+database/logger/model/support adapters: the upstream 85-assertion regression runs,
+and the actual `close()` executes the ordinary + FX SQL branches, `tmp_swc_agg`,
+the balance guard, grouped content writes and transaction callback. There is no
+MySQL service; SQL is not executed by a real database. The Python
+`mojaloop-check` remains a separate compatibility guard. This is real industrial
+engineering execution of public source, not a customer production dataset and not
+a claim that the public project is a de-identified customer system. The
+paired-missing zero-total case is our explicit extension. No customer data,
+production credentials or customer-written source waiver is present. The AI
+producer and the public industrial sources are disclosed in the bid and in this
+package; the buyer must accept this disclosed path or supply a compliant source.
 
 ## Real industrial project: Mojaloop central-settlement
 
@@ -82,17 +85,19 @@ Mapping from real engineering originals to task execution:
 
 | Upstream original | Task material | Treatment |
 |---|---|---|
-| `facade.js` lines 301-309, pre-aggregation total guard | `mojaloop_check()` total guard in `solution/clearing/engine.py`; `mojaloop-check` command | Replayed in Python; source retained; no production DB rows copied |
-| `facade.js` `participantPositionChange` aggregation keyed by participant/currency | snapshot `positions`; sealed clearing net positions | Replaced with synthetic participants/amounts; the observable per-participant set is checked |
-| `facade.test.js` line 821, `balanced: 1` rejection | `vendor/.../cases/unbalanced.json`; `tests/fixtures/mojaloop/unbalanced.json` | Synthetic position set summing to 1; actual test source and line retained |
-| `facade.test.js` line 990, `balanced: 0` success | `vendor/.../cases/balanced.json`; `tests/fixtures/mojaloop/balanced.json` | Synthetic position set summing to 0 |
+| `facade.js` lines 301-309, pre-aggregation total guard | actual Node `close()` via `tools/mojaloop-baseline/`, plus `mojaloop_check()` compatibility guard | Real upstream JavaScript executes; controlled DB adapter supplies aggregate rows; no production DB rows |
+| `facade.js` `participantPositionChange` aggregation keyed by participant/currency | synthetic `legacy/mojaloop-baseline.json` positions and baseline projection | Synthetic participants/amounts; the observed set is checked and migrated |
+| `facade.js` ordinary transfer and `fxTransferFulfilment` SQL branches | actual Node `close()` trace; ordinary USD and FX JPY synthetic windows | Real SQL text/JS branches execute with controlled DB adapter; SQL is not run by MySQL; branch coverage recorded |
+| `facade.test.js` line 821, `balanced: 1` rejection | actual Node `--selftest` 85/85 and `cases/unbalanced.json`; `mojaloop-check` cases | Actual upstream test runs; synthetic position case for the Python guard |
+| `facade.test.js` line 990, `balanced: 0` success | actual Node `--selftest` and `cases/balanced.json` | Actual upstream test and synthetic snapshot |
 | `facade.js` `balanced == null` branch | `vendor/.../cases/null.json` | Derived synthetic case; no upstream null test exists, marked as such |
 | paired-missing zero-total case | hidden tests | Our extension beyond the upstream total-only guard; not claimed as upstream |
-| MySQL/Knex JS runtime and Mojaloop packages | not executed | Not present offline; replayed behavior only, disclosed in the task |
+| MySQL/Knex/JS runtime and Mojaloop packages | Node 20 + controlled adapters; no MySQL service | Upstream facade/test execute; DB and support packages are adapters, not a real Mojaloop service |
+| v2.0.0 `clearing-state-v1` baseline and incremental cut-over | `legacy/mojaloop-baseline.json`, baseline tool output, `migrate --incremental` | Synthetic old-pipeline projection; real facade validates each window |
 
 The two public behavioral discussions PR #469 (closed discussion) and PR #490
-(merged) informed the broader settlement-window behavior; the actual v3.1.0
-evidence is the fixed source and test above. The project application background
+(merged) informed the broader settlement-window behavior; the actual v4.0.0
+evidence is the fixed source and the real Node-executed regression/baseline above. The project application background
 page <https://mojaloop.io/system-integrator-directory/entry/1521/> is retained as
 deployment context; it does not prove that this specific commit runs in a
 particular live deployment.
@@ -112,7 +117,12 @@ The following are original to this order and are offered under Apache-2.0:
   product. The v3.1.0 additions are the Python `mojaloop-check` replay harness,
   the synthetic upstream cases, the paired-missing extension and the corresponding
   hidden tests; the actual Mojaloop facade, test, license and package metadata are
-  the third-party Apache-2.0 source listed above, not claimed as original.
+  the third-party Apache-2.0 source listed above, not claimed as original. The
+  v4.0.0 additions are the Node 20 offline execution harness/adapters, the real
+  upstream 85-assertion regression, the synthetic ordinary/FX baseline and trace,
+  the `migrate --incremental` cut-over path, the live-window preservation and the
+  corresponding hidden tests. The Node runtime and tape/tapes/sinon test packages
+  are third-party; their notices are in `THIRD_PARTY_NOTICES.md`.
 - The task was produced with an AI engineering agent using DeepSeek Harness. It
   does not claim a real enterprise commission, a human senior-engineer identity or
   a professional credential. The actual producer is disclosed so the buyer can

@@ -1,18 +1,20 @@
 # Payment-clearing window refactor
 
-A Harbor v1.4 task package (v3.2.0) for refactoring a payment-clearing window
+A Harbor v1.4 task package (v4.0.0) for refactoring a payment-clearing window
 prototype into an incremental, exact-money settlement pipeline with bank
-reconciliation through tieout, a real Mojaloop window-content completeness guard,
-legacy-state migration, a separate downstream settlement gateway, sealing,
-auditable replay and crash recovery.
+reconciliation through tieout, real execution of the pinned Mojaloop
+central-settlement facade/regression, migration and incremental cut-over of that
+real old-pipeline baseline, legacy-state migration, a separate downstream
+settlement gateway, sealing, auditable replay and crash recovery.
 
 ## Package layout
 
 ```text
 task.toml                 Harbor task definition
 instruction.md            solver-facing contract
-environment/              Dockerfile, wheelhouse and the starting `/app`
-  app/                    tieout v0.1.0 plus the legacy `clearing` package
+environment/              Dockerfile, vendored Node, wheelhouse and the starting `/app`
+  app/                    tieout v0.1.0, clearing starter, Mojaloop tool/source and legacy data
+  node/                   pinned Node 20 Linux runtime tarball
   wheelhouse/             pinned cp312 wheels for offline install
 solution/                 reference `clearing` package and solve.sh
 tests/                    hidden verifier tests and an immutable tieout copy
@@ -72,18 +74,25 @@ package and its 144 tests. The contract in `instruction.md` covers:
   file spool, acknowledgement protocol and crash failpoints, plus idempotent
   `dispatch` and ledger/ack integrity checks in `gateway-verify`;
 - the real `mojaloop/central-settlement` facade and unbalanced-window test at fixed
-  commit `60ecdc261223cbb38d9c2e41dae9cd78488c7acf` (Apache-2.0), replayed by a
-  Python `mojaloop-check` guard; its unbalanced/null upstream cases and a
-  paired-missing zero-total case are executable and affect grading.
+  commit `60ecdc261223cbb38d9c2e41dae9cd78488c7acf` (Apache-2.0), executed under
+  vendored Node 20 with controlled database/support adapters; the upstream
+  regression (85 assertions), ordinary/FX baseline, balance-guard rollback and
+  candidate migration are part of grading, and a separate Python `mojaloop-check`
+  compatibility guard remains;
+- migration and `--incremental` cut-over replay of the synthetic old-pipeline
+  baseline into a live clearing state, including conflict rejection, crash
+  recovery, preservation of new-system windows and audit.
 
 ## Verification
 
 The final verification results are recorded in `docs/VERIFICATION.md`. The hidden
-verifier is `tests/test_hidden.py` (55 clearing, reconciliation, Mojaloop,
-migration, gateway, sealing, replay and recovery checks) plus an immutable copy of
-tieout's original 144 tests. The environment's 149 visible tests (144 tieout + 5
-clearing/gateway/Mojaloop smoke tests) are only smoke tests and are not the
-grading suite.
+verifier is `tests/test_hidden.py` (65 clearing, reconciliation, real-Mojaloop
+baseline/cut-over, migration, gateway, sealing, replay and recovery checks) plus
+an immutable copy of tieout's original 144 tests. The environment's 149 visible
+tests (144 tieout + 5 clearing/gateway/Mojaloop smoke tests) are only smoke tests
+and are not the grading suite. Node 20 is vendored in the image to run the actual
+unmodified Mojaloop facade and upstream regression; the tool and adapters are
+byte-checked by the verifier.
 
 ## Provenance and license
 
@@ -95,8 +104,12 @@ grading suite.
   `environment/app/vendor/mojaloop/central-settlement/` (with a verifier-side
   copy); the Python `mojaloop-check` replays the observable guard and upstream
   regression case. See `THIRD_PARTY_NOTICES.md` and `docs/SOURCES.md`.
-- New task text, synthetic fixtures, tests, the Python Mojaloop replay and
-  reference code: original to this order and licensed under Apache-2.0.
+- New task text, synthetic fixtures, tests, the Python Mojaloop compatibility
+  guard, the Node 20 offline execution harness/adapters, the incremental
+  migration/cut-over behavior and reference code: original to this order and
+  licensed under Apache-2.0. The actual Mojaloop facade/test, Node runtime and
+  tape/tapes/sinon packages are third-party under their own licenses; see
+  `THIRD_PARTY_NOTICES.md`.
 - The task was produced by an AI engineering agent (DeepSeek Harness). It is not a
   real client production project and does not claim a human senior-engineer
   signature. The source path is public-project reproduction, not customer-data

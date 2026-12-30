@@ -1,0 +1,10 @@
+{
+  "name": "mojaloop-baseline-harness",
+  "private": true,
+  "description": "Controlled offline dependency adapters for running the pinned Mojaloop central-settlement facade and upstream unit tests.",
+  "dependencies": {
+    "tape": "5.8.1",
+    "tapes": "4.1.0",
+    "sinon": "19.0.2"
+  }
+}

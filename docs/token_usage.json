@@ -106,5 +106,35 @@
     "reference_hidden_v31_seconds": 383.68,
     "v3_1_trial_seconds": 1733,
     "v3_1_mutation_killed": "23/23"
+  },
+  "v4_0": {
+    "production_turn_14": {
+      "messages": 163,
+      "inputTokens": 546693,
+      "outputTokens": 191402,
+      "cacheReadTokens": 71146496,
+      "totalTokens": 71884591
+    },
+    "production_totals_turns3_14": {
+      "messages": 1006,
+      "inputTokens": 4719272,
+      "outputTokens": 1108327,
+      "cacheReadTokens": 502216960,
+      "totalTokens": 508044559
+    },
+    "oracle_passed": 209,
+    "oracle_seconds": 118.35,
+    "nop_failed": 52,
+    "nop_passed": 157,
+    "trial8": {
+      "messages": 56,
+      "inputTokens": 105368,
+      "outputTokens": 110564,
+      "cacheReadTokens": 9469952,
+      "totalTokens": 9685884,
+      "hidden": "65/65",
+      "visible": "149/149",
+      "seconds": 997
+    }
   }
 }

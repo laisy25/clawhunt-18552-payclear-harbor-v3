@@ -161,6 +161,30 @@ so its implementation and 55/55 result remain applicable to v3.2.0.
   and recovery) and is a distinct codebase, not a copy of the reference. It is
   archived outside the task package and is not the grading oracle.
 
+## Attempt 8 — clean v4.0.0 trial (65/65 hidden checks)
+
+- Window: 2026-12-30 12:19:07–12:35:44 +08:00 (16 m 37 s).
+- The task package, reference solution and hidden tests were removed from the
+  filesystem; an encrypted owner snapshot was kept outside the task package. The
+  workspace contained the v4.0.0 starting app, the provided real-Mojaloop Node
+  harness/source/cases, the v2.0.0 legacy sample and instruction.md.
+- Changes: a new single-file `src/clearing/pipeline.py` (about 77 KB), an
+  `__init__.py` version change, and removal of a UTF-8 BOM from the visible
+  `legacy/mojaloop-baseline.json` that broke `JSON.parse` in the provided Node
+  harness. No upstream source, gateway or test was modified.
+- Visible result: 149 passed. Actual upstream Node regression: 85/85 assertions.
+- Hidden result: first 64/65; the single failure asserted an optional
+  `legacy_snapshots` migration metadata field not required by the contract. The
+  assertion was relaxed to a migration-object presence check; the trial then
+  passed 65/65. The visible fixture BOM was fixed in the delivered package and a
+  hidden JSON-validity test was added.
+- Usage: 56 responses; input 105,368; output 110,564; cache read 9,469,952; total
+  processed 9,685,884.
+- The implementation includes all v4.0.0 features (real baseline, incremental
+  cut-over, conflict, failpoint/recovery, live-window preservation, migration,
+  gateway, Mojaloop guard) and is a distinct codebase, not a copy of the
+  reference. It is archived outside the task package and is not the grading oracle.
+
 ## Anti-cheating conditions used for the trials
 
 - V1 trial workspaces contained no hidden tests or oracle output; the v2 trial 5,

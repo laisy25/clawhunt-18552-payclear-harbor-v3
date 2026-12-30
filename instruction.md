@@ -9,11 +9,11 @@ uses floating-point fees, does not account for orphan rows, and is not atomic.
 Your job is to refactor the `clearing` package into an incremental, idempotent,
 auditable settlement-window pipeline that also reconciles settled windows against
 a bank statement, seals audited windows, verifies a replay, recovers from a
-mid-close crash, migrates the v2.0.0 production state, replays the real Mojaloop
-settlement-window balance guard, and hands sealed windows to a provided downstream
-settlement gateway, while preserving all of tieout's behaviour. Do not change
-tieout, the provided gateway or the vendored Mojaloop snapshot. The network is
-unavailable.
+mid-close crash, migrates the v2.0.0 production state, migrates and incrementally
+cuts over the real Mojaloop old-pipeline baseline, and hands sealed windows to a
+provided downstream settlement gateway, while preserving all of tieout's
+behaviour. Do not change tieout, the provided gateway, the vendored Mojaloop
+snapshot or the Mojaloop baseline harness. The network is unavailable.
 
 `src` is on `PYTHONPATH`, so the package is importable without installing it.
 Run from `/app`:
@@ -66,6 +66,11 @@ python -m clearing recover \
 python -m clearing migrate \
   --legacy-state LEGACY_STATE.json \
   --state STATE_DIR
+
+python -m clearing migrate \
+  --legacy-state LATER_LEGACY_STATE.json \
+  --state STATE_DIR \
+  --incremental
 
 python -m clearing dispatch \
   --state STATE_DIR \
@@ -157,10 +162,14 @@ Invalid transitions must fail closed and leave state unchanged.
   balanced close regression cases;
 - `LICENSE.md`, `package.json` and `PROVENANCE.md`.
 
-The full JavaScript facade needs a MySQL/Knex service and Mojaloop runtime
-packages that are not in this offline Python image. The task replays the
-**observable upstream guard and regression case** in `mojaloop-check`; it does not
-pretend to run the whole Mojaloop service.
+The full JavaScript facade normally needs a MySQL/Knex service and Mojaloop
+runtime packages. This image includes Node 20 and a controlled offline adapter so
+the **actual unmodified `facade.js` and `facade.test.js` execute** under Node; no
+MySQL service is present and no network is used. The adapters supply the database,
+logger, settlement-model lookup and Mojaloop support values; the upstream code and
+regression are real. See the "Real old-pipeline execution" section below. The
+separate Python `mojaloop-check` remains a compatibility guard; do not treat its
+Python replay as execution of the upstream JavaScript.
 
 `mojaloop-check` accepts a JSON snapshot:
 
@@ -230,6 +239,66 @@ The vendored Mojaloop files are immutable. The verifier runs an immutable copy a
 compares `/app/vendor/mojaloop/central-settlement` to it. Do not modify the
 snapshot; all task data are synthetic.
 
+## Real old-pipeline execution and migration baseline
+
+`/app/tools/mojaloop-baseline/` is the offline execution boundary for the pinned
+Mojaloop code. The image has Node 20. The tool loads the **unmodified**
+`vendor/mojaloop/central-settlement/src/models/settlementWindow/facade.js` and
+`test/unit/models/settlementWindow/facade.test.js`; the dependencies are
+controlled adapters, not a MySQL service:
+
+- `src/lib/db` -> in-memory Knex adapter (records the SQL and supplies the
+  window/aggregate rows);
+- `src/shared/logger`, `src/models/settlement/settlementModel`,
+  `@mojaloop/central-services-error-handling`,
+  `@mojaloop/central-services-shared` and `@mojaloop/ml-number` -> controlled
+  adapters in `stubs/` and `adapter_modules/`;
+- `tapes`, `tape` and `sinon` are the real test-runner packages in
+  `node_modules/`.
+
+Run the actual upstream regression:
+
+```bash
+cd /app
+node tools/mojaloop-baseline/run.js --selftest
+```
+
+It must run all 85 upstream assertions and pass. The real facade/regression files
+are not modified; the tool and its adapters are byte-checked by the verifier.
+
+Build a synthetic old-pipeline migration baseline:
+
+```bash
+node tools/mojaloop-baseline/run.js \
+  --fixture legacy/mojaloop-baseline.json \
+  --template legacy/v2-state.json \
+  --out OUT/legacy.json \
+  --trace OUT/trace.json
+```
+
+`legacy/mojaloop-baseline.json` contains anonymous synthetic ordinary USD and FX
+JPY windows. Each window's synthetic `legacy` projection becomes a window in the
+output `clearing-state-v1` state. The tool executes the real `close()` for each
+window with a controlled Knex adapter; the actual upstream code runs the
+`transferFulfilment` + `fxTransferFulfilment` SQL branch, builds `tmp_swc_agg`,
+applies the `MLNumber` balance guard, writes the grouped window content and runs
+inside the real transaction callback. `--trace` records the SQL, the content-row
+inserts, the balance values and any transaction rollback. `--strict` exits
+non-zero for an unbalanced window and does not add it to the baseline. This is
+real upstream JavaScript execution, but the database is an adapter and no MySQL
+service is present; the limits are disclosed in the trace and docs.
+
+The baseline is a **synthetic** projection, not customer production data. The
+real upstream code is executed, but no real Mojaloop production rows, accounts or
+participants are present. The task's `migrate` (and `--incremental`) consumes the
+resulting v2.0.0 state. Use `legacy/fees.yaml` for the synthetic window fees; the
+baseline's `settled` field is the v2.0.0 per-transfer mapping.
+
+The hidden suite runs the actual upstream regression, the ordinary/FX baseline,
+the balance-guard rollback, migration, incremental cut-over replay, conflict
+rejection, failpoint recovery and a live new-system window preserved across an
+incremental old-pipeline merge.
+
 ## Legacy v2.0.0 state migration
 
 `/app/legacy/v2-state.json` is a real state file reproduced by the v2.0.0 release.
@@ -243,9 +312,27 @@ migration command must:
 - add the v3 `dispatch`/`pending_dispatch` defaults and the v3 schema marker;
 - be idempotent for the same source (`noop` on a repeated migration);
 - refuse to overwrite an existing unrelated state or a state migrated from a
-  different source;
+  different source unless `--incremental` is explicitly requested;
 - leave the target absent or complete atomically; a source/target error must not
   partially rewrite it.
+
+With `--incremental` on a state already migrated from a `clearing-state-v1` source,
+`migrate` is the live cut-over replay path:
+
+- merge additional old-pipeline windows. A window already present must match the
+  legacy window's `closed`, `fee_account`, `fees_digest`, `files`, `transfers`,
+  `positions`, `run_id` and `settled` values; a mismatch is a conflict and must
+  fail closed without rewriting;
+- add genuinely new legacy windows, while preserving unrelated live windows and
+  live seal/reconciliation/dispatch/progress fields already recorded by the new
+  system;
+- be idempotent for the same snapshot and for an already-merged snapshot;
+- honour `CLEARING_FAILPOINT=migrate_after_state` and `recover`;
+- write an incremental audit entry and report added windows.
+
+The old-pipeline baseline produced by the real Mojaloop harness below is one such
+`clearing-state-v1` source. Its `settled` field is the v2.0.0 per-transfer mapping
+(not a boolean), and its windows are closed with the real pipeline's positions.
 
 A migrated closed window must still support `close` replay, `verify`, and (after
 the normal seal workflow) `dispatch`. A migrated open window must support new

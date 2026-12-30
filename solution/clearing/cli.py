@@ -88,6 +88,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     migrate_parser.add_argument("--legacy-state", required=True)
     migrate_parser.add_argument("--state", required=True)
+    migrate_parser.add_argument(
+        "--incremental",
+        action="store_true",
+        help="merge additional old-pipeline windows into a live migrated state",
+    )
 
     mojaloop_parser = subparsers.add_parser(
         "mojaloop-check",
@@ -160,6 +165,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = migrate(
                 legacy_state_path=args.legacy_state,
                 state_dir=args.state,
+                incremental=args.incremental,
             )
         elif args.command == "mojaloop-check":
             result = mojaloop_check(
@@ -182,6 +188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "cleared_pending": result.get("cleared_pending"),
         "batch_id": result.get("batch_id"),
         "migrated_windows": result.get("migrated_windows"),
+        "added_windows": result.get("added_windows"),
         "matched": result.get("matched"),
         "total_guard": result.get("total_guard"),
         "participant_complete": result.get("participant_complete"),

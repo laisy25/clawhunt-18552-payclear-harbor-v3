@@ -1,5 +1,30 @@
 # Verification record
 
+## v4.0.0 real old-pipeline execution and cut-over
+
+v4.0.0 adds Node 20 execution of the unmodified Mojaloop facade/test, the real
+upstream 85-assertion regression, an ordinary/FX synthetic baseline, the
+`migrate --incremental` cut-over path and the corresponding 10 additional checks
+(hidden suite 65; 209 total with the 144 tieout tests). The upstream facade/test,
+Node tool, adapter tree and `node_modules` are byte-checked by the verifier.
+
+| Trial | Reward | Result | Job |
+|---|---:|---|---|
+| oracle-v4c | 1.0 | 209 passed in 118.35 s | 17 m 23 s including a 12 m image build |
+| nop-v4b | 0.0 | 52 failed / 157 passed | image cached |
+| independent trial 8 | n/a | 149 visible; 65/65 hidden; 16 m 37 s; 56 responses, 105,368 input, 110,564 output | clean workspace, task/reference removed |
+| mutation | n/a | 25/25 killed; baseline 65 | see docs/MUTATION_REPORT.md |
+
+Trial 8 first scored 64/65 because the hidden test required an optional
+`legacy_snapshots` migration metadata field. That field was not in the contract;
+the assertion was relaxed to a migration-object presence check. The trial also
+found and fixed a UTF-8 BOM in the visible baseline fixture; the delivered fixture
+now has no BOM and a hidden validity check covers it. Node 20 is vendored
+(25 MB tarball, extracted with Python lzma because the slim image has no xz).
+The database/support packages inside the Node harness are controlled adapters;
+the actual upstream facade.js, facade.test.js and their SQL/guard/transaction code
+execute, while MySQL is not present. The paired-missing case remains our extension.
+
 ## Environment
 
 - Harbor 0.31.0
@@ -18,8 +43,12 @@
 v3.2.0 changes only top-level source notices (`NOTICE`, `THIRD_PARTY_NOTICES.md`,
 `README.md`) and the `instruction.md` definition of the `mojaloop-check` output
 schema/exit semantics. It changes no solution or test code. The functional
-tree and its trial 7 / mutation evidence remain the v3.1.0 tree; the v3.2.0
-archive was rechecked below.
+tree and its trial 7 / mutation evidence remain the v3.1.0 tree.
+
+The v3.2.0 archive was rechecked: oracle reward 1.0, 199 passed in 110.15 s;
+nop reward 0.0, 47 failed / 152 passed in 82.31 s. The copied evidence files are
+the v3.2.0 runs. The v3.1.0 figures below are retained as the functional-tree
+record.
 
 ## Final v3.1.0 functional Harbor trials
 

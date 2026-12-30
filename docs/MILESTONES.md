@@ -1,4 +1,4 @@
-# Milestones, dependency graph and checkpoints
+﻿# Milestones, dependency graph and checkpoints
 
 The work was executed by one AI engineering agent in a compressed delivery
 window. The logical milestones and dependencies are below; their actual wall
@@ -27,24 +27,24 @@ dependency, not a claim that each stage was serial.
 | Milestone | Scope | Checkpoint evidence | Status |
 |---|---|---|---|
 | M0 | Confirm the public base, license, source commit, producer disclosure and no-real-data boundary. | `docs/SOURCES.md`; tieout `LICENSE`; upstream commit `d0d9d9b2...`; local 144-test run. | Complete |
-| M1 | Freeze the v3.1 solver-facing contract and build the offline image contract. | `instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/requirements.txt`, wheelhouse and SHA-256 inventory; `docker build --network=none` succeeded. | Complete |
-| M2 | Provide the deliberately incomplete `clearing` starter, the provided `settlement_gateway`, the Mojaloop source/cases, the v2.0.0 legacy sample, visible smoke tests and synthetic fixtures. | `environment/app/src/clearing`, `environment/app/src/settlement_gateway`, `environment/app/vendor/mojaloop/central-settlement/`, `environment/app/legacy/`, visible smoke tests; image runs 149 visible tests as uid 10000. | Complete |
-| M3 | Implement the v3.1 reference without changing tieout, the gateway or the Mojaloop snapshot: clearing, revisions, tieout reconciliation, seal, audit replay, v2.0.0 migration, gateway dispatch/ack/ledger verification, Mojaloop window-content check, failpoints and recovery. | `solution/clearing`; hidden suite 55/55; visible suite 149/149; 144 upstream tests pass. | Complete |
-| M4 | Put the hidden tests, gateway/Mojaloop immutable copies and upstream tests behind an isolated verifier and validate through Harbor. | `tests/test.sh`, `tests/run_verifier.py`, `tests/test_hidden.py`, `tests/gateway_original/`, `tests/mojaloop_original/`, `tests/tieout_original/`; `oracle-v31` = 1.0 (199 passed), `nop-v31` = 0.0 (47 failed, 152 passed). | Complete |
-| M5 | Run mutation testing, a clean v3.1 model trial and an anti-cheating audit; update milestone, source and verification documents. | `docs/MUTATION_REPORT.md` (23/23 killed), `docs/MODEL_TRIAL.md` (v3.1 trial 7: 55/55), `docs/ANTI_CHEAT_AUDIT.md`; hardcoded fake 46/55 hidden failures. | Complete |
+| M1 | Freeze the v4.0.0 solver-facing contract and build the offline image contract. | `instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/requirements.txt`, Node 20 tarball, wheelhouse and SHA-256 inventory; offline Node extraction; `docker build --network=none` succeeded. | Complete |
+| M2 | Provide the deliberately incomplete `clearing` starter, the provided `settlement_gateway`, the real Mojaloop source/cases and Node harness, the v2.0.0 legacy sample + baseline fixture, visible smoke tests and synthetic fixtures. | `environment/app/src/clearing`, `environment/app/src/settlement_gateway`, `environment/app/vendor/mojaloop/central-settlement/`, `environment/app/tools/mojaloop-baseline/`, `environment/app/legacy/`, visible smoke tests; image runs 149 visible tests as uid 10000. | Complete |
+| M3 | Implement the v4.0.0 reference without changing tieout, the gateway, the Mojaloop snapshot or the new Node harness: clearing, revisions, tieout reconciliation, seal, audit replay, v2.0.0 migration + incremental cut-over, gateway dispatch/ack/ledger verification, real-Mojaloop baseline, Python guard, failpoints and recovery. | `solution/clearing`; hidden suite 65/65; visible suite 149/149; real upstream Node 85/85; 144 upstream tests pass. | Complete |
+| M4 | Put the hidden tests, gateway/Mojaloop/tool immutable copies and upstream tests behind an isolated verifier and validate through Harbor. | `tests/test.sh`, `tests/run_verifier.py`, `tests/test_hidden.py`, `tests/gateway_original/`, `tests/mojaloop_original/`, `tests/mojaloop_baseline_hashes.json`, `tests/tieout_original/`; `oracle-v4c` = 1.0 (209 passed), `nop-v4b` = 0.0 (52 failed, 157 passed). | Complete |
+| M5 | Run mutation testing, a clean v4.0.0 model trial and an anti-cheating audit; update milestone, source and verification documents. | `docs/MUTATION_REPORT.md` (25/25 killed), `docs/MODEL_TRIAL.md` (v4.0.0 trial 8: 65/65), `docs/ANTI_CHEAT_AUDIT.md`; hardcoded fake 51/65 hidden failures. | Complete |
 | M6 | Freeze the tree, generate the manifest, run the final archive oracle/nop and package the delivery. | `docs/MANIFEST.sha256`, final oracle/nop evidence, package archive, delivery text. | Complete |
 
 ## Recorded checkpoint results and commands
 
 | Checkpoint | Command (from the task root) | Exit | Observed result |
 |---|---|---:|---|
-| Reference hidden | `PYTHONPATH=solution:environment/app/src python -m pytest -q tests/test_hidden.py` | 0 | 55 passed in 383.68 s |
+| Reference hidden | `PYTHONPATH=solution:environment/app/src python -m pytest -q tests/test_hidden.py` | 0 | 65 passed (Node 20) |
 | Visible | `PYTHONPATH=src python -m pytest -q tests` (in `environment/app`) | 0 | 149 passed in 9.21 s |
-| Oracle | `harbor run -p . -a oracle` | 0 | 1.0; 199 passed in 119.51 s; job 3 m 21 s |
-| Nop | `harbor run -p . -a nop` | 0 | 0.0; 47 failed, 152 passed in 100.56 s; job 2 m 45 s |
-| Hardcoded fake | hidden suite against the separate fake package | 1 | 46 failed, 9 passed; 149 visible passed |
-| Mutation | `python mutation_test.py` | 0 | 23/23 selected mutants killed; baseline 55 passed |
-| Clean v3.1 trial 7 | isolated workspace, task package/reference removed | n/a | 149 visible; 55/55 hidden; 29 m 02 s |
+| Oracle | `harbor run -p . -a oracle` | 0 | 1.0; 209 passed in 118.35 s; job 17 m 23 s (Node image build) |
+| Nop | `harbor run -p . -a nop` | 0 | 0.0; 52 failed, 157 passed in 98.45 s; job 15 m 47 s |
+| Hardcoded fake | hidden suite against the separate fake package | 1 | 51 failed, 14 passed; 149 visible passed |
+| Mutation | `python mutation_test.py` | 0 | 25/25 selected mutants killed; baseline 65 passed |
+| Clean v4.0.0 trial 8 | isolated workspace, task package/reference removed | n/a | 149 visible; 65/65 hidden; 16 m 37 s |
 | Invalid v2 trial 4 | reference copied from outside workspace | n/a | excluded; not a trial result |
 
 Each row's artifact is the file named in the command or the evidence under
@@ -96,3 +96,4 @@ reusing these results.
   paired-missing case is our extension.
 - The randomized hidden test crosses all of these layers; it generated fresh
   windows, amounts, currencies and participant ids at run time.
+

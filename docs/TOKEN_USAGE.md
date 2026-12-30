@@ -1,5 +1,26 @@
 # Token, time and wait record
 
+## v4.0.0 real old-pipeline execution addition
+
+Production turn 14 (2026-12-30 10:48:06–13:24:59 +08:00): 163 responses; input
+546,693; output 191,402; cache read 71,146,496; total processed 71,884,591. This
+turn built the Node 20 execution harness, real upstream 85-assertion regression,
+ordinary/FX baseline, incremental cut-over, BOM/test fixes, Harbor trials and the
+clean trial orchestration. Production totals through turn 14: 1,006 responses;
+input 4,719,272; output 1,108,327; cache read 502,216,960; total processed
+508,044,559. The parent session remained open at extraction; this is a lower
+bound.
+
+Trial 8 (clean v4.0.0): 56 responses; input 105,368; output 110,564; cache read
+9,469,952; total processed 9,685,884; 16 m 37 s. First hidden score 64/65; the
+single failure was an optional `legacy_snapshots` output assertion not in the
+contract; relaxed, then 65/65. The visible baseline fixture BOM was found and
+fixed.
+
+v4.0.0 oracle 209 passed (118.35 s; 17 m 23 s job with Node image build); nop
+52 failed / 157 passed (98.45 s; 15 m 47 s job). v4.0.0 mutation 25/25; clean
+trial 8 65/65. The 144 upstream tieout tests are included in the oracle count.
+
 The production numbers come from the DSH runtime's per-response usage records.
 `inputTokens` is uncached input, `outputTokens` is completion, `cacheReadTokens`
 is cached context read and `totalTokens` is their sum. Because historical context

@@ -29,3 +29,6 @@ endorsement. See `THIRD_PARTY_NOTICES.md`, `docs/SOURCES.md` and the vendor
 
 Third-party Python wheels are listed in THIRD_PARTY_NOTICES.md and
 docs/third_party_wheels.json. Their license texts are under docs/third_party/.
+The Node 20 runtime and the tape/tapes/sinon test-runner packages used to execute
+the real Mojaloop regression are also listed in THIRD_PARTY_NOTICES.md; their
+license files travel in the vendored tarball and node_modules tree.

@@ -1445,10 +1445,39 @@ def mojaloop_check(
     }
 
 
+LEGACY_CORE_FIELDS = (
+    "closed",
+    "fee_account",
+    "fees_digest",
+    "files",
+    "transfers",
+    "positions",
+    "run_id",
+    "settled",
+)
+
+
+def _migrate_window(value: dict[str, Any]) -> dict[str, Any]:
+    migrated = dict(value)
+    migrated.setdefault("sealed", False)
+    migrated.setdefault("reconciliation", None)
+    migrated.setdefault("pending_close", None)
+    migrated.setdefault("dispatch", None)
+    migrated.setdefault("pending_dispatch", None)
+    migrated.setdefault("upstream_check", None)
+    migrated.setdefault("pending_upstream", None)
+    return migrated
+
+
+def _legacy_core(window: dict[str, Any]) -> dict[str, Any]:
+    return {field: window.get(field) for field in LEGACY_CORE_FIELDS}
+
+
 def migrate(
     *,
     legacy_state_path: str | Path,
     state_dir: str | Path,
+    incremental: bool = False,
 ) -> dict[str, Any]:
     source = Path(legacy_state_path)
     legacy = read_legacy_state(source)
@@ -1476,28 +1505,72 @@ def migrate(
                     "run_id": None,
                     "noop": True,
                     "migrated_windows": len(existing.get("windows", {})),
+                    "added_windows": [],
+                    "incremental": incremental,
                 }
-            raise ConflictError("target state already exists and was not migrated from this source")
+            if not incremental:
+                raise ConflictError("target state already exists and was not migrated from this source")
+            windows = dict(existing.get("windows", {}))
+            added: list[str] = []
+            for window, value in legacy.get("windows", {}).items():
+                if not isinstance(window, str) or not isinstance(value, dict):
+                    raise DataError(f"invalid legacy window {window!r}")
+                migrated = _migrate_window(value)
+                if window in windows:
+                    if _legacy_core(windows[window]) != _legacy_core(migrated):
+                        raise ConflictError(
+                            f"incremental legacy window {window} conflicts with live state"
+                        )
+                else:
+                    windows[window] = migrated
+                    added.append(window)
+            snapshots = list(migration.get("legacy_snapshots", [])) if isinstance(migration, dict) else []
+            if legacy_sha not in snapshots:
+                snapshots.append(legacy_sha)
+            updated = dict(existing)
+            updated["windows"] = windows
+            previous = migration if isinstance(migration, dict) else {}
+            updated["migration"] = {
+                **previous,
+                "from_schema": previous.get("from_schema", LEGACY_STATE_SCHEMA),
+                "legacy_sha256": legacy_sha,
+                "legacy_snapshots": snapshots,
+                "updated_at": utc_now().isoformat().replace("+00:00", "Z"),
+                "incremental": True,
+            }
+            write_state(state_dir, updated)
+            _failpoint("migrate_after_state")
+            append_audit(
+                state_dir,
+                {
+                    "ts": utc_now().isoformat().replace("+00:00", "Z"),
+                    "action": "migrate-incremental",
+                    "window": None,
+                    "legacy_sha256": legacy_sha,
+                    "added_windows": sorted(added),
+                },
+            )
+            return {
+                "window": None,
+                "run_id": None,
+                "noop": not added,
+                "migrated_windows": len(windows),
+                "added_windows": sorted(added),
+                "incremental": True,
+            }
         raise ConflictError("target state already exists with a different schema")
     windows: dict[str, Any] = {}
     for window, value in legacy.get("windows", {}).items():
         if not isinstance(window, str) or not isinstance(value, dict):
             raise DataError(f"invalid legacy window {window!r}")
-        migrated = dict(value)
-        migrated.setdefault("sealed", False)
-        migrated.setdefault("reconciliation", None)
-        migrated.setdefault("pending_close", None)
-        migrated.setdefault("dispatch", None)
-        migrated.setdefault("pending_dispatch", None)
-        migrated.setdefault("upstream_check", None)
-        migrated.setdefault("pending_upstream", None)
-        windows[window] = migrated
+        windows[window] = _migrate_window(value)
     migrated_state = {
         "schema": STATE_SCHEMA,
         "windows": windows,
         "migration": {
             "from_schema": LEGACY_STATE_SCHEMA,
             "legacy_sha256": legacy_sha,
+            "legacy_snapshots": [legacy_sha],
             "migrated_at": utc_now().isoformat().replace("+00:00", "Z"),
         },
     }
@@ -1518,4 +1591,6 @@ def migrate(
         "run_id": None,
         "noop": False,
         "migrated_windows": len(windows),
+        "added_windows": sorted(windows),
+        "incremental": incremental,
     }

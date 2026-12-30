@@ -332,7 +332,10 @@ def recover(*, state_dir: str | Path) -> dict[str, Any]:
 
 
 def migrate(
-    *, legacy_state_path: str | Path, state_dir: str | Path
+    *,
+    legacy_state_path: str | Path,
+    state_dir: str | Path,
+    incremental: bool = False,
 ) -> dict[str, Any]:
     source = Path(legacy_state_path)
     target = Path(state_dir) / "state.json"

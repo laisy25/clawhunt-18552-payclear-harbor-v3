@@ -57,6 +57,26 @@ and `docs/SOURCES.md`. The presence of the upstream files is not an endorsement
 by Mojaloop, and the task does not claim that this commit runs in a particular
 live deployment.
 
+## Node runtime and JavaScript test packages
+
+The real Mojaloop facade/regression is executed under Node 20.18.1. The pinned
+Linux runtime tarball is included at
+`environment/node/node-v20.18.1-linux-x64.tar.xz`; it is MIT-licensed and its
+`LICENSE` is inside the tarball. It is not modified.
+
+`environment/app/tools/mojaloop-baseline/node_modules/` contains the unmodified
+npm test-runner packages used by the upstream test:
+
+- `tape` 5.8.1 (MIT), `tapes` 4.1.0 (MIT), `sinon` 19.0.2 (BSD-3-Clause) and
+  their transitive dependencies;
+- each package directory carries its own `LICENSE`/`package.json` as installed
+  from npm; the verifier hashes the complete tool tree.
+
+`environment/app/tools/mojaloop-baseline/adapter_modules/@mojaloop/` and `stubs/`
+are original controlled adapters written for this task, not the upstream
+`@mojaloop` packages. The real Apache-2.0 Mojaloop source/test, license and
+provenance remain under `environment/app/vendor/mojaloop/central-settlement/`.
+
 ## Notes
 
 The presence of a wheel or license file is not a claim that the package is

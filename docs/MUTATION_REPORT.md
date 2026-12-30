@@ -2,24 +2,25 @@
 
 ## Version tested
 
-- Task package: `payment-clearing-harbor` 3.2.0 (functional tree identical to 3.1.0; v3.2.0 changes only source notices and the instruction schema text)
+- Task package: `payment-clearing-harbor` 4.0.0
 - Reference: `solution/clearing/` as recorded by `docs/MANIFEST.sha256`
-- Hidden verifier: `tests/test_hidden.py` (55 tests)
+- Hidden verifier: `tests/test_hidden.py` (65 tests)
 - Original tieout verifier copy: `tests/tieout_original/tests` (144 tests)
-- Run environment: Python 3.12.3, pytest 9.2.0, rootless Docker 29.1.3, Harbor 0.31.0
-- Final mutation run: 2026-12-30 about 01:32–03:45 +08:00
+- Run environment: Python 3.12.3, Node 20.18.1, pytest 9.2.0, rootless Docker 29.1.3, Harbor 0.31.0
+- Final mutation run: 2026-12-30 (25 selected mutants)
 
 ## Result
 
-- Baseline reference: **55 passed** in 392.4 s (exit 0).
-- Selected mutants: **23/23 killed**, 0 survived.
-- The v3.1.0 mutants add the new real-Mojaloop behavior: the upstream total guard,
-  the per-participant completeness set and the dispatch gate. The v3 mutants cover
-  gateway dispatch/ack/ledger, migration conflict/idempotency, reconciliation,
-  seal, audit replay and recovery. The v2 mutants cover clearing, revisions,
-  fees, cut-off and ordering.
+- Baseline reference: **65 passed** (exit 0).
+- Selected mutants: **25/25 killed**, 0 survived.
+- The v4.0.0 mutants add the incremental cut-over behavior: a new legacy window
+  must be merged, and a conflicting existing legacy window must be rejected. The
+  v3.1.0 mutants cover the real-Mojaloop total guard, participant completeness and
+  dispatch gate. The earlier mutants cover gateway dispatch/ack/ledger, migration
+  conflict/idempotency, reconciliation, seal, audit replay and recovery.
 - The 144 original tieout tests were run separately against the reference and the
-  starting legacy code; both passed 144/144. The verifier runs both suites.
+  starting legacy code; both passed 144/144. The verifier runs both suites, plus the
+  actual upstream Mojaloop 85-assertion regression and baseline.
 
 ## Mutant table
 
@@ -48,6 +49,8 @@
 | `mojaloop-total-guard-ignored` | treat the upstream total guard as passing for nonzero/no-row cases | `test_mojaloop_unbalanced_upstream_case_rejected` | 365.2 s |
 | `mojaloop-participant-completeness-ignored` | ignore the per-participant completeness set check | `test_mojaloop_paired_missing_zero_sum_rejected` | 376.9 s |
 | `mojaloop-dispatch-gate-ignored` | allow gateway dispatch after an unmatched Mojaloop check | `test_mojaloop_unbalanced_upstream_case_rejected` | 342.8 s |
+| `migrate-incremental-no-merge` | incremental migration silently ignores a new legacy window | `test_mojaloop_incremental_merge_and_idempotent` | see results |
+| `migrate-incremental-conflict-ignored` | incremental migration accepts a conflicting existing legacy window | `test_mojaloop_incremental_conflict_is_rejected` | see results |
 
 The exact old/new source snippets, return codes and output tails are in
 `docs/mutation_results.json`. The runner stops at the first failure; the killing
@@ -61,10 +64,11 @@ source replacement was applied, and `tests/test_hidden.py` was run with
 The mutant was considered killed when pytest exited non-zero. The baseline run did
 not use `-x`; mutant runs did. No mutant was edited after the final run.
 
-The v3.0.0 run had 20/20 mutants. The v3.1.0 run added the three real-Mojaloop
-mutants and retained the two pending-bank cases that had already been corrected.
-The upstream source files are read-only reference material and were not mutated;
-the Python replay and the hidden tests were the mutation targets.
+The v4.0.0 run has 25/25 mutants: the v3.1 three real-Mojaloop mutants, the 20
+earlier delivery mutants and the two new incremental-cut-over mutants. The actual
+upstream source/test files, Node tool and adapter tree are read-only execution
+material and were not mutated; the Python clearing implementation, migration and
+hidden tests were the mutation targets.
 
 ## Limits
 

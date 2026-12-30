@@ -10,5 +10,13 @@ COPY requirements.txt /tmp/requirements.txt
 COPY wheelhouse /opt/wheelhouse
 RUN pip install --no-cache-dir --no-index --find-links=/opt/wheelhouse -r /tmp/requirements.txt
 
+# Node 20 is required to execute the pinned Mojaloop facade/regression offline.
+# The tarball is vendored; no network access is used during the build.
+COPY node/node-v20.18.1-linux-x64.tar.xz /tmp/node.tar.xz
+RUN python -c "import tarfile; tarfile.open('/tmp/node.tar.xz').extractall('/tmp/node')" \
+    && cp -a /tmp/node/node-v20.18.1-linux-x64/. /usr/local/ \
+    && rm -rf /tmp/node /tmp/node.tar.xz \
+    && node --version
+
 COPY app /app
 RUN useradd --create-home --uid 10000 solver && chown -R solver:solver /app

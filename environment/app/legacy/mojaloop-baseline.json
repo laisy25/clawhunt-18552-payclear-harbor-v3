@@ -1,0 +1,211 @@
+{
+  "schema": "mojaloop-baseline-fixture-v1",
+  "windows": [
+    {
+      "facade_window_id": 1001,
+      "date": "2026-07-01",
+      "models": [
+        {
+          "settlementModelId": 1,
+          "name": "DEFERREDNETUSD",
+          "isActive": true,
+          "settlementGranularity": "NET",
+          "settlementInterchange": "MULTILATERAL",
+          "settlementDelay": "DEFERRED",
+          "currencyId": "USD",
+          "requireLiquidityCheck": true,
+          "ledgerAccountTypeId": 1,
+          "autoPositionReset": true
+        }
+      ],
+      "positions": [
+        {
+          "amount_minor": -10000,
+          "currency": "USD",
+          "participant": "MOJA-PAYER-A",
+          "revision": 1,
+          "role": "PAYER",
+          "transfer_id": "MOJA-T1",
+          "window": "2026-07-01"
+        },
+        {
+          "amount_minor": 10000,
+          "currency": "USD",
+          "participant": "MOJA-PAYEE-B",
+          "revision": 1,
+          "role": "PAYEE",
+          "transfer_id": "MOJA-T1",
+          "window": "2026-07-01"
+        }
+      ],
+      "transfers": [
+        {
+          "currency": "USD",
+          "gross_minor": 10000,
+          "occurred_at": "2026-07-01T12:00:00.000000Z",
+          "payee": "MOJA-PAYEE-B",
+          "payer": "MOJA-PAYER-A",
+          "revision": 1,
+          "transfer_id": "MOJA-T1",
+          "window": "2026-07-01"
+        }
+      ],
+      "legacy": {
+        "closed": true,
+        "fee_account": "CLEARING_FEES",
+        "fees_digest": "2e4ccc2c70ef3d4de34a31dd133bacb74cd1be01e75f33782580af52e3191536",
+        "files": [],
+        "pending_close": null,
+        "positions": [
+          {
+            "amount_minor": -10000,
+            "currency": "USD",
+            "participant": "MOJA-PAYER-A",
+            "revision": 1,
+            "role": "PAYER",
+            "transfer_id": "MOJA-T1",
+            "window": "2026-07-01"
+          },
+          {
+            "amount_minor": 10000,
+            "currency": "USD",
+            "participant": "MOJA-PAYEE-B",
+            "revision": 1,
+            "role": "PAYEE",
+            "transfer_id": "MOJA-T1",
+            "window": "2026-07-01"
+          }
+        ],
+        "reconciliation": null,
+        "run_id": "legacy-mojaloop-2026-07-01",
+        "sealed": false,
+        "settled": {
+          "MOJA-T1": {
+            "currency": "USD",
+            "fee_minor": 0,
+            "gross_minor": 10000,
+            "payee": "MOJA-PAYEE-B",
+            "payer": "MOJA-PAYER-A",
+            "revision": 1,
+            "window": "2026-07-01"
+          }
+        },
+        "transfers": [
+          {
+            "currency": "USD",
+            "gross_minor": 10000,
+            "occurred_at": "2026-07-01T12:00:00.000000Z",
+            "payee": "MOJA-PAYEE-B",
+            "payer": "MOJA-PAYER-A",
+            "revision": 1,
+            "transfer_id": "MOJA-T1",
+            "window": "2026-07-01"
+          }
+        ]
+      }
+    },
+    {
+      "facade_window_id": 1002,
+      "date": "2026-07-02",
+      "models": [
+        {
+          "settlementModelId": 2,
+          "name": "DEFERREDNETJPY",
+          "isActive": true,
+          "settlementGranularity": "NET",
+          "settlementInterchange": "MULTILATERAL",
+          "settlementDelay": "DEFERRED",
+          "currencyId": "JPY",
+          "requireLiquidityCheck": true,
+          "ledgerAccountTypeId": 1,
+          "autoPositionReset": true
+        }
+      ],
+      "positions": [
+        {
+          "amount_minor": -10000,
+          "currency": "JPY",
+          "participant": "MOJA-PAYER-C",
+          "revision": 1,
+          "role": "PAYER",
+          "transfer_id": "MOJA-FX1",
+          "window": "2026-07-02"
+        },
+        {
+          "amount_minor": 10000,
+          "currency": "JPY",
+          "participant": "MOJA-PAYEE-D",
+          "revision": 1,
+          "role": "PAYEE",
+          "transfer_id": "MOJA-FX1",
+          "window": "2026-07-02"
+        }
+      ],
+      "transfers": [
+        {
+          "currency": "JPY",
+          "gross_minor": 10000,
+          "occurred_at": "2026-07-02T12:00:00.000000Z",
+          "payee": "MOJA-PAYEE-D",
+          "payer": "MOJA-PAYER-C",
+          "revision": 1,
+          "transfer_id": "MOJA-FX1",
+          "window": "2026-07-02"
+        }
+      ],
+      "legacy": {
+        "closed": true,
+        "fee_account": "CLEARING_FEES",
+        "fees_digest": "2e4ccc2c70ef3d4de34a31dd133bacb74cd1be01e75f33782580af52e3191536",
+        "files": [],
+        "pending_close": null,
+        "positions": [
+          {
+            "amount_minor": -10000,
+            "currency": "JPY",
+            "participant": "MOJA-PAYER-C",
+            "revision": 1,
+            "role": "PAYER",
+            "transfer_id": "MOJA-FX1",
+            "window": "2026-07-02"
+          },
+          {
+            "amount_minor": 10000,
+            "currency": "JPY",
+            "participant": "MOJA-PAYEE-D",
+            "revision": 1,
+            "role": "PAYEE",
+            "transfer_id": "MOJA-FX1",
+            "window": "2026-07-02"
+          }
+        ],
+        "reconciliation": null,
+        "run_id": "legacy-mojaloop-2026-07-02",
+        "sealed": false,
+        "settled": {
+          "MOJA-FX1": {
+            "currency": "JPY",
+            "fee_minor": 0,
+            "gross_minor": 10000,
+            "payee": "MOJA-PAYEE-D",
+            "payer": "MOJA-PAYER-C",
+            "revision": 1,
+            "window": "2026-07-02"
+          }
+        },
+        "transfers": [
+          {
+            "currency": "JPY",
+            "gross_minor": 10000,
+            "occurred_at": "2026-07-02T12:00:00.000000Z",
+            "payee": "MOJA-PAYEE-D",
+            "payer": "MOJA-PAYER-C",
+            "revision": 1,
+            "transfer_id": "MOJA-FX1",
+            "window": "2026-07-02"
+          }
+        ]
+      }
+    }
+  ]
+}
