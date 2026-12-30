@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const Enums = { FSPIOPErrorCodes: { VALIDATION_ERROR: 'VALIDATION_ERROR', INTERNAL: 'INTERNAL' } };
 const Factory = {
   createFSPIOPError: (code, message) => {

@@ -1,5 +1,10 @@
 # Sources, licenses and producer disclosure
 
+> v4.0.0 update: Node 20.18.1 now executes the unmodified Mojaloop
+> central-settlement facade and upstream regression, and the package adds the real
+> old-pipeline synthetic baseline and incremental cut-over. The v3.2.0 correction
+> below is retained as history.
+>
 > v3.2.0 correction: the top-level `NOTICE`, `THIRD_PARTY_NOTICES.md` and
 > `README.md` now consistently list the included Mojaloop source files and their
 > Apache-2.0 license. The vendor directory and this document were already

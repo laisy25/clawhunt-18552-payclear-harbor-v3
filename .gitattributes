@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.tar.xz binary
+*.whl binary
+*.zst binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.node binary

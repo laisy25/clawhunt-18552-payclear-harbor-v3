@@ -112,19 +112,20 @@ check that `/app/src/settlement_gateway` and
 
 ## Empty, adversarial and randomized baselines
 
-- `nop` (no edits) produced reward 0.0: 47 hidden checks failed while 152 tests
+- `nop` (no edits) produced reward 0.0: 52 hidden checks failed while 157 tests
   passed. The empty submission is not accepted.
-- Hardcoded visible-output fake: it passed all 149 visible tests but failed 46 of
-  the 55 hidden tests (9 passed). It is not part of the task package.
+- Hardcoded visible-output fake: it passed all 149 visible tests but failed 51 of
+  the 65 hidden tests (14 passed). It is not part of the task package.
 - Hidden tests include a randomized end-to-end test. It generates three fresh
   windows, currencies, amounts, participants, transfers and bank statements at
   run time, then exercises ingest → close → tieout reconcile → seal → dispatch →
   gateway apply → verify/gateway-verify. It is not a fixed-fixture hardcoding
   target. The deterministic hidden tests also use varied scenarios.
 - Independent model trials: v1 trial 3 passed 18/18 hidden; v2 trial 5 passed
-  32/32; v3 trial 6 passed 46/46; v3.1 trial 7 passed 55/55. V2 trial 4 is invalid
-  because it copied reference files from outside its trial workspace; it is
-  disclosed in `docs/MODEL_TRIAL.md` and not counted.
+  32/32; v3 trial 6 passed 46/46; v3.1 trial 7 passed 55/55; v4.0.0 trial 8
+  passed 65/65. V2 trial 4 is invalid because it copied reference files from
+  outside its trial workspace; it is disclosed in `docs/MODEL_TRIAL.md` and not
+  counted.
 - V3 trial 6 first scored 45/46 and v3.1 trial 7 first scored 51/54: the failures
   were hidden assertions on implementation-specific output details (an empty
   `excluded` object, an optional upstream-output object and `total_guard` label).
@@ -136,23 +137,31 @@ check that `/app/src/settlement_gateway` and
   tests in the workspace. See `docs/MODEL_TRIAL.md` for the exact session/token
   data.
 
-## Mojaloop source integration
+## Mojaloop source integration (v4.0.0)
 
 - `environment/app/vendor/mojaloop/central-settlement/` contains the actual
   Apache-2.0 `mojaloop/central-settlement` v17.5.0 files at commit
   `60ecdc261223cbb38d9c2e41dae9cd78488c7acf`: `facade.js`
   (guard at lines 301-309), `facade.test.js` (unbalanced close at line 821 and
   balanced close at line 990), `LICENSE.md`, `package.json` and `PROVENANCE.md`.
-- The Python `mojaloop-check` command replays the observable upstream total guard
-  and the actual upstream regression case on synthetic positions. It is not the
-  full JS/MySQL/Knex service; that limitation is disclosed. The paired-missing
-  zero-total case is our extension.
-- Hidden tests cover the upstream balanced (`balanced: 0`), unbalanced
-  (`balanced: 1`) and null (`balanced: null`/no-row) cases, a paired-missing
-  zero-total case, an extra-participant case, a bad pinned commit, a dispatch
-  gate, failpoint recovery and source immutability.
+- v4.0.0 vendors Node 20.18.1 and executes the unmodified `facade.js` and
+  `facade.test.js` under controlled DB/logger/model/support adapters. The
+  upstream 85-assertion regression passes, and the actual ordinary+FXP `close()`
+  SQL branches, `tmp_swc_agg`, balance guard, grouped writes and transaction
+  callback execute. MySQL/Knex, logger, settlement model and the `@mojaloop`
+  support packages are adapters, not a live Mojaloop service; that limitation is
+  disclosed.
+- The Python `mojaloop-check` command remains a separate compatibility guard for
+  the observable total guard and regression case. It is not a substitute for the
+  Node execution, and the instruction says so.
+- Hidden tests run the real Node selftest and ordinary/FX baseline trace, then
+  cover balanced (`balanced: 0`), unbalanced (`balanced: 1`), null/no-row,
+  paired-missing, extra-participant, pinned-commit, migration/cut-over,
+  incremental merge/conflict, dispatch gate, failpoint recovery and source
+  immutability.
 - The mapping and remaining source gap (no customer production desensitized
-  dataset; AI producer; full JS runtime not executed) are in `docs/SOURCES.md`.
+  dataset; AI producer; actual source is public industrial code, not a customer
+  system; full MySQL/Mojaloop service not run) are in `docs/SOURCES.md`.
 
 ## Static checks
 
@@ -173,7 +182,7 @@ Harbor/Docker provider.
 ## Version identification
 
 The final tree hash and per-file SHA-256 values are in `docs/MANIFEST.sha256`.
-The final v3.1.0 mutation run is 23/23 killed (baseline 55 passed); see
+The final v4.0.0 mutation run is 25/25 killed (baseline 65 passed); see
 `docs/MUTATION_REPORT.md` and `docs/mutation_results.json`.
 
 If code or tests change after this record, this file and the manifest are stale

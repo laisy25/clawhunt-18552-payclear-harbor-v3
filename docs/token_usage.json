@@ -1,5 +1,5 @@
 {
-  "extracted_at": "2026-12-30T02:00:00+08:00",
+  "extracted_at": "2026-12-30T15:50:00+08:00",
   "production_total_turns3_11": {
     "messages": 815,
     "inputTokens": 3391228,
@@ -105,7 +105,13 @@
     "nop_v31_seconds": 165,
     "reference_hidden_v31_seconds": 383.68,
     "v3_1_trial_seconds": 1733,
-    "v3_1_mutation_killed": "23/23"
+    "v3_1_mutation_killed": "23/23",
+    "oracle_v4c_seconds": 118.35,
+    "nop_v4b_seconds": 98.45,
+    "reference_hidden_v4_seconds": 460.75,
+    "v4_trial_seconds": 997,
+    "v4_mutation_baseline_seconds": 466.96,
+    "v4_mutation_killed": "25/25"
   },
   "v4_0": {
     "production_turn_14": {
@@ -135,6 +141,15 @@
       "hidden": "65/65",
       "visible": "149/149",
       "seconds": 997
+    },
+    "node_selftest_assertions": 85,
+    "reference_hidden": "65/65",
+    "visible": "149/149",
+    "mutation": {
+      "selected": 25,
+      "killed": 25,
+      "baseline": 65,
+      "note": "full run killed 24 applied mutants; corrected migrate-overwrites-conflict rerun killed"
     }
   }
 }

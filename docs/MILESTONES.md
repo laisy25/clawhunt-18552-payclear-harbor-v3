@@ -1,4 +1,4 @@
-﻿# Milestones, dependency graph and checkpoints
+# Milestones, dependency graph and checkpoints
 
 The work was executed by one AI engineering agent in a compressed delivery
 window. The logical milestones and dependencies are below; their actual wall

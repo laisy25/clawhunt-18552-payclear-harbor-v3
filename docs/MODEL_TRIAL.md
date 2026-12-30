@@ -188,8 +188,8 @@ so its implementation and 55/55 result remain applicable to v3.2.0.
 ## Anti-cheating conditions used for the trials
 
 - V1 trial workspaces contained no hidden tests or oracle output; the v2 trial 5,
-  v3 trial 6 and v3.1 trial 7 additionally had the task package and reference
-  removed from the filesystem, with only an encrypted backup outside the
+  v3 trial 6, v3.1 trial 7 and v4 trial 8 additionally had the task package and
+  reference removed from the filesystem, with only an encrypted backup outside the
   workspace. The model was asked to work only in the workspace and not to use the
   network.
 - The hidden tests were copied into the verifier after the agent phase, not into

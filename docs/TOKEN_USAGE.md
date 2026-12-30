@@ -55,14 +55,18 @@ open at extraction; the final production total is a lower bound.
 | v2 attempt 5 (32/32 hidden) | 40 | 2026-12-29T17:27:55.498000+08:00 | 2026-12-29T17:46:03.319000+08:00 | 61,523 | 132,383 | 5,276,672 | 5,470,578 |
 | v3 attempt 6 (46/46 hidden) | 39 | 2026-12-29T20:55:00.595000+08:00 | 2026-12-29T21:15:48.259000+08:00 | 234,860 | 123,175 | 5,356,288 | 5,714,323 |
 | v3.1 attempt 7 (55/55 hidden) | 61 | 2026-12-30T00:45:02.355000+08:00 | 2026-12-30T01:13:55.224000+08:00 | 103,308 | 162,321 | 11,659,008 | 11,924,637 |
+| v4.0.0 attempt 8 (65/65 hidden) | 56 | 2026-12-30T12:19:07+08:00 | 2026-12-30T12:35:44+08:00 | 105,368 | 110,564 | 9,469,952 | 9,685,884 |
 
 Attempt 1 ended with `PI_AI_ERROR: Upstream stream interrupted`; it is an
 infrastructure failure, not a completed difficulty result. V1 attempts 2/3, v2
-attempt 5, v3 attempt 6 and v3.1 attempt 7 are independent implementations. V2
-attempt 4 is excluded because it copied reference files; its usage is not counted.
-V3.1 attempt 7 first scored 51/54 because of three implementation-specific output
-checks; those checks were relaxed and a pinned-upstream-commit test was added. The
-final result is 55/55. See `docs/MODEL_TRIAL.md`.
+attempt 5, v3 attempt 6, v3.1 attempt 7 and v4.0.0 attempt 8 are independent
+implementations. V2 attempt 4 is excluded because it copied reference files; its
+usage is not counted. V3.1 attempt 7 first scored 51/54 because of three
+implementation-specific output checks; those checks were relaxed and a
+pinned-upstream-commit test was added. The final result is 55/55. V4.0.0 attempt 8
+first scored 64/65 because an optional migration metadata field was asserted; the
+assertion was relaxed, and the final result is 65/65. See
+`docs/MODEL_TRIAL.md`.
 
 ## Wall-time checkpoints
 
@@ -74,6 +78,10 @@ final result is 55/55. See `docs/MODEL_TRIAL.md`.
 - V3.1 visible: 149 passed in 9.21 s.
 - V3.1 trial 7: 29 m 02 s, 55/55 hidden and 149/149 visible.
 - V3.1 mutation: about 133 m; baseline 55 passed in 392.4 s; 23/23 killed. See `docs/MUTATION_REPORT.md` and `docs/mutation_results.json`.
+- V4.0.0 oracle (`oracle-v4c`): 209 passed in 118.35 s; job 17 m 23 s including Node image build. V4.0.0 nop: 52 failed / 157 passed in 98.45 s.
+- V4.0.0 reference hidden: 65 passed; actual upstream Node 85/85 assertions; visible 149 passed.
+- V4.0.0 trial 8: 16 m 37 s, 65/65 hidden and 149/149 visible.
+- V4.0.0 mutation: 25/25 killed; baseline 65 passed in 466.96 s. The full 25-mutant run was 24 applied kills plus one corrected single-mutant rerun, as recorded in `docs/MUTATION_REPORT.md`.
 - V2 trial 4: about 10 m, invalid and excluded.
 - Offline environment build: about 4 s after the base image was cached.
 

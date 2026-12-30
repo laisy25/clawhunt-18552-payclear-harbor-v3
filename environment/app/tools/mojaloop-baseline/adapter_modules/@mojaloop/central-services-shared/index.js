@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const Enum = {
   ABORTED: 'ABORTED',
   PENDING_SETTLEMENT: 'PENDING_SETTLEMENT',
